@@ -1,0 +1,85 @@
+name: 'Build Workflow'
+
+on:
+  push:
+    branches:
+      - dev
+
+  # pull_request:
+  #   branches:
+  #     - 'main'
+
+    # paths:
+    #   - 'client/**'
+    #   - 'server/**'
+    #   - 'placeholder/**'
+      
+  workflow_dispatch:
+
+    inputs:
+
+      app_directory:
+        required: true
+        description: 'Directory of the App files'
+        default: 'client'
+        type: choice
+        options:
+          - client
+          - server
+          - placeholder
+
+      docker_image_name:
+        required: true
+        description: 'Docker Image Name to Use'
+        default: 'avocano-client-deployer'
+        type: choice
+        options:
+          - 'avocano-client-deployer'
+          - 'avocano-server-deployer'
+          - 'avocano-placeholder'
+
+      project_id:
+        required: true
+        type: string
+        description: 'GCP Cloud Run Project ID'
+        default: 'app-slz-dev-svc-prj-b34d'
+
+      artifact_registry:
+        required: true
+        type: string
+        description: 'GCP Artifact Registry'
+        default: 'gcr.io'
+
+      app_name:
+        required: true
+        description: 'Name of the app to deploy (client, server, placeholder)'
+        default: 'client'
+        type: choice
+        options:
+          - client
+          - server
+          - placeholder
+
+# env:
+#   GCP_PROJECT_ID: app-slz-dev-svc-prj-b34d
+#   ARTIFACT_REGISTRY: gcr.io
+
+jobs:
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+
+          - { name: 'client', directory: 'client', image: 'avocano-client-deployer' }
+          - { name: 'server', directory: 'server', image: 'avocano-server-deployer' }
+        # - { name: 'placeholder', directory: 'placeholder', image: 'avocano-placeholder' }
+
+    uses: Terra-GCP/gcp-cloudrun-app-deployment/.github/workflows/build-template.yaml@main
+    with:
+      app_directory: ${{ matrix.app.directory }}
+      docker_image_name: ${{ matrix.app.image }}
+      project_id: "app-slz-dev-svc-prj-b34d"
+      artifact_registry: "gcr.io"
+    secrets: inherit
