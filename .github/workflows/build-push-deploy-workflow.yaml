@@ -99,7 +99,7 @@ jobs:
           - { name: 'server', directory: 'server', image: 'avocano-server-deployer', is_job: false, service: 'server' }
         # - { name: 'placeholder', directory: 'placeholder', image: 'placeholder', is_job: false, service: 'placeholder' }
     
-    uses: Terra-GCP/gcp-cloudrun-app-deployment/.github/workflows/build-push-deploy-template.yaml@main
+    uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/build-push-deploy-template.yaml@main
     with:
       app_directory: ${{ matrix.app.directory }}
       docker_image_name: ${{ matrix.app.image }}
