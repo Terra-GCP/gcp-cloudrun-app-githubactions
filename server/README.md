@@ -21,4 +21,3 @@ bash scripts/prime_database.sh
 # Run local server
 python manage.py runserver
 ```
-
