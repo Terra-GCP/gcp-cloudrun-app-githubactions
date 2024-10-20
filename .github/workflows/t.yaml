@@ -21,9 +21,9 @@ on:
         type: string
 
       skip_check_for_changes:
-        required: false
-        type: boolean
-        default: false
+        required: true
+        type: string
+        default: 'false'
 
 jobs:
   build-app:
