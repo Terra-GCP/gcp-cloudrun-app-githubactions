@@ -85,3 +85,4 @@ Before executing the root `setup.sh` script to deploy your version of Avocart, a
  ## FAQs
 
  1. If you are not seeing your changes reflected, either manually remove your browser cache or open your browser in incognito mode.
+ 
