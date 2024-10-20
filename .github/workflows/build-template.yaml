@@ -37,7 +37,7 @@ jobs:
         id: check_changes
         uses: dorny/paths-filter@v2.10.2
         #if:(github.event_name != 'pull_request') && (inputs.skip_check_for_changes != 'true')
-        if: (github.event_name != 'pull_request')
+        if: (github.event_name != 'workflow_dispatch')
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           filters: |
