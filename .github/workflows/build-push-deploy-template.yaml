@@ -30,7 +30,7 @@ on:
 
       is_job:
         required: true
-        type: boolean
+        type: string
 
       service_account:
         required: true
