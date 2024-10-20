@@ -30,7 +30,7 @@ on:
         options:
           - 'avocano-client-deployer'
           - 'avocano-server-deployer'
-          - 'avocano-placeholder'
+          - 'avocano-placeholder-deployer'
 
       project_id:
         required: true

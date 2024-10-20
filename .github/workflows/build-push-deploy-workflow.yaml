@@ -31,7 +31,7 @@ on:
         options:
           - 'avocano-client-deployer'
           - 'avocano-server-deployer'
-          - 'avocano-placeholder'
+          - 'avocano-placeholder-deployer'
 
       project_id:
         required: true
@@ -67,8 +67,8 @@ on:
         default: 'true'
         type: choice
         options:
-          - true
-          - false
+          - 'true'
+          - 'false'
 
       service_account:
         required: true
@@ -92,7 +92,7 @@ jobs:
 
           - { app_name: 'client', image_name: 'avocano-client-deployer', is_job: true, cloud_run_name: 'client' }
           - { app_name: 'server', image_name: 'avocano-server-deployer', is_job: false, cloud_run_name: 'server' }
-        # - { app_name: 'placeholder', image_name: 'placeholder', is_job: false, cloud_run_name: 'placeholder' }
+        # - { app_name: 'placeholder', image_name: 'avocano-placeholder-deployer', is_job: false, cloud_run_name: 'placeholder' }
     
     uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/build-push-deploy-template.yaml@main
     with:
