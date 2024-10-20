@@ -40,14 +40,14 @@ on:
         description: 'GCP Artifact Registry'
         default: 'gcr.io'
 
-      skip_check_for_changes:
-        required: false
-        description: 'Skip checking for changes in app code'
-        default: 'false'
-        type: choice
-        options:
-          - 'true'
-          - 'false'
+      # skip_check_for_changes:
+      #   required: false
+      #   description: 'Skip checking for changes in app code'
+      #   default: 'false'
+      #   type: choice
+      #   options:
+      #     - 'true'
+      #     - 'false'
         
 jobs:
   auto-build:
@@ -66,7 +66,7 @@ jobs:
       image_name: ${{ matrix.app.image_name }}
       project_id: 'app-slz-dev-svc-prj-b34d'
       artifact_registry: 'gcr.io'
-      skip_check_for_changes: 'false'
+      #skip_check_for_changes: 'false'
     secrets: inherit
 
   manual-build:
@@ -77,5 +77,5 @@ jobs:
       image_name: ${{ inputs.image_name }}
       project_id: ${{ inputs.project_id }}
       artifact_registry: ${{ inputs.artifact_registry }}
-      skip_check_for_changes: ${{ inputs.skip_check_for_changes }}
+      #skip_check_for_changes: ${{ inputs.skip_check_for_changes }}
     secrets: inherit

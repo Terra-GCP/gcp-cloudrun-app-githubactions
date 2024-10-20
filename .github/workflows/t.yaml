@@ -20,10 +20,10 @@ on:
         required: true
         type: string
 
-      skip_check_for_changes:
-        required: true
-        type: string
-        default: 'false'
+      # skip_check_for_changes:
+      #   required: true
+      #   type: string
+      #   default: 'false'
 
 jobs:
   build-app:
@@ -36,7 +36,8 @@ jobs:
       - name: Check for Changes
         id: check_changes
         uses: dorny/paths-filter@v2.10.2
-        if: (github.event_name != 'pull_request') && (inputs.skip_check_for_changes != 'true')
+        #if:(github.event_name != 'pull_request') && (inputs.skip_check_for_changes != 'true')
+        if: (github.event_name != 'pull_request')
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           filters: |
@@ -45,26 +46,26 @@ jobs:
 
       # Authenticate to Google Cloud using service account
       - name: Authenticate to Google Cloud
-        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || inputs.skip_check_for_changes == 'true' }}
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' }}
         uses: google-github-actions/auth@v1
         with:
           credentials_json: ${{ secrets.NEW_GCP_SERVICE_ACCOUNT_KEY }}
 
       # Set up Google Cloud SDK
       - name: Set up Google Cloud SDK
-        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || inputs.skip_check_for_changes == 'true' }}
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' }}
         uses: google-github-actions/setup-gcloud@v2
         with:
           project_id: ${{ inputs.project_id }}
 
       # Docker Authentication with Artifact Registry
       - name: Docker Authentication
-        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || inputs.skip_check_for_changes == 'true' }}
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' }}
         run: |
           gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://${{ inputs.artifact_registry }}
 
       # Build Docker image for the specified app
       - name: Build Docker Image
-        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || inputs.skip_check_for_changes == 'true' }}
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' }}
         run: |
           docker build --build-arg PROJECT_ID=${{ inputs.project_id }} -t ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.image_name }}:${{ github.sha }} ${{ inputs.app_name }}/.
