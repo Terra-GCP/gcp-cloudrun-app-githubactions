@@ -3,15 +3,19 @@ name: 'Build Template'
 on:
   workflow_call:
     inputs:
-      app_directory:
+
+      app_name:
         required: true
         type: string
-      docker_image_name:
+
+      image_name:
         required: true
         type: string
+
       project_id:
         required: true
         type: string
+        
       artifact_registry:
         required: true
         type: string
@@ -32,7 +36,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           filters: |
             verify_changes:
-              - ${{ inputs.app_directory }}/**
+              - ${{ inputs.app_name }}/**
 
       # Authenticate to Google Cloud using service account
       - name: Authenticate to Google Cloud
@@ -58,4 +62,4 @@ jobs:
       - name: Build Docker Image
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' }}
         run: |
-          docker build --build-arg PROJECT_ID=${{ inputs.project_id }} -t ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.docker_image_name }}:${{ github.sha }} ${{ inputs.app_directory }}/.
+          docker build --build-arg PROJECT_ID=${{ inputs.project_id }} -t ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.image_name }}:${{ github.sha }} ${{ inputs.app_name }}/.

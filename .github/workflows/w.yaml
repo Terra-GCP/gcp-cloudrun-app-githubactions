@@ -1,0 +1,70 @@
+name: 'Build Workflow'
+
+on:
+  push:
+    branches:
+      - dev
+
+  workflow_dispatch:
+    inputs:
+
+      app_name:
+        required: true
+        description: 'Name of the app to deploy (client, server, placeholder)'
+        default: 'client'
+        type: choice
+        options:
+          - client
+          - server
+          - placeholder
+
+      image_name:
+        required: true
+        description: 'Docker Image Name to Use'
+        default: 'avocano-client-deployer'
+        type: choice
+        options:
+          - 'avocano-client-deployer'
+          - 'avocano-server-deployer'
+          - 'avocano-placeholder'
+
+      project_id:
+        required: true
+        type: string
+        description: 'GCP Cloud Run Project ID'
+        default: 'app-slz-dev-svc-prj-b34d'
+
+      artifact_registry:
+        required: true
+        type: string
+        description: 'GCP Artifact Registry'
+        default: 'gcr.io'
+
+      skip_check_for_changes:
+        required: false
+        description: 'Skip checking for changes in app code'
+        default: 'false'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+        
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - { name: 'client', image_name: 'avocano-client-deployer' }
+          - { name: 'server', image_name: 'avocano-server-deployer' }
+        # - { name: 'placeholder', image: 'avocano-placeholder-deployer' }
+
+    # Add a conditional to determine if the workflow is running from push or dispatch
+    uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/t.yaml@main
+    with:
+      app_name: ${{ github.event_name == 'workflow_dispatch' && inputs.app_name || matrix.app.name }}
+      docker_image_name: ${{ github.event_name == 'workflow_dispatch' && inputs.image_name || matrix.app.image_name }}
+      project_id: ${{ github.event_name == 'workflow_dispatch' && inputs.project_id || 'app-slz-dev-svc-prj-b34d' }}
+      artifact_registry: ${{ github.event_name == 'workflow_dispatch' && inputs.artifact_registry || 'gcr.io' }}
+      skip_check_for_changes: ${{ inputs.skip_check_for_changes || 'false' }}
+    secrets: inherit
