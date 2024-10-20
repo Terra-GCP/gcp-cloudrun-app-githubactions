@@ -50,7 +50,8 @@ on:
           - 'false'
         
 jobs:
-  build:
+  auto-build:
+    if: github.event_name == 'push'
     strategy:
       fail-fast: false
       matrix:
@@ -59,12 +60,22 @@ jobs:
           - { name: 'server', image_name: 'avocano-server-deployer' }
         # - { name: 'placeholder', image: 'avocano-placeholder-deployer' }
 
-    # Add a conditional to determine if the workflow is running from push or dispatch
     uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/t.yaml@main
     with:
-      app_name: ${{ github.event_name == 'workflow_dispatch' && inputs.app_name || matrix.app.name }}
-      image_name: ${{ github.event_name == 'workflow_dispatch' && inputs.image_name || matrix.app.image_name }}
-      project_id: ${{ github.event_name == 'workflow_dispatch' && inputs.project_id || 'app-slz-dev-svc-prj-b34d' }}
-      artifact_registry: ${{ github.event_name == 'workflow_dispatch' && inputs.artifact_registry || 'gcr.io' }}
-      skip_check_for_changes: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_check_for_changes || 'false' }}
+      app_name: ${{ matrix.app.name }}
+      image_name: ${{ matrix.app.image_name }}
+      project_id: 'app-slz-dev-svc-prj-b34d'
+      artifact_registry: 'gcr.io'
+      skip_check_for_changes: 'false'
+    secrets: inherit
+
+  manual-build:
+    if: github.event_name == 'workflow_dispatch'
+    uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/t.yaml@main
+    with:
+      app_name: ${{ inputs.app_name }}
+      image_name: ${{ inputs.image_name }}
+      project_id: ${{ inputs.project_id }}
+      artifact_registry: ${{ inputs.artifact_registry }}
+      skip_check_for_changes: ${{ inputs.skip_check_for_changes }}
     secrets: inherit
