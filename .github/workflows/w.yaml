@@ -63,7 +63,7 @@ jobs:
     uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/t.yaml@main
     with:
       app_name: ${{ github.event_name == 'workflow_dispatch' && inputs.app_name || matrix.app.name }}
-      docker_image_name: ${{ github.event_name == 'workflow_dispatch' && inputs.image_name || matrix.app.image_name }}
+      image_name: ${{ github.event_name == 'workflow_dispatch' && inputs.image_name || matrix.app.image_name }}
       project_id: ${{ github.event_name == 'workflow_dispatch' && inputs.project_id || 'app-slz-dev-svc-prj-b34d' }}
       artifact_registry: ${{ github.event_name == 'workflow_dispatch' && inputs.artifact_registry || 'gcr.io' }}
       skip_check_for_changes: ${{ inputs.skip_check_for_changes || 'false' }}
