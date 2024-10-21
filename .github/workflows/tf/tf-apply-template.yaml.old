@@ -1,0 +1,221 @@
+# .github/workflows/reusable-terraform-workflow.yaml
+name: Reusable Terraform apply Workflow
+
+on:
+  workflow_call:
+    inputs:
+      tf_directory:
+        required: true
+        type: string
+      application_directory:
+        required: true
+        type: string
+      environment:
+        required: true
+        type: string
+      wif_provider:
+        required: false
+        type: string
+      tf_sa:
+        required: false
+        type: string
+      terraform_version:
+        required: false
+        default: '1.2.9'
+        type: string
+      terraform_backend_prefix:
+        required: true
+        type: string
+      gcs_bucket:
+        required: true
+        type: string
+      github_token:
+        required: false
+        type: string
+        default: 'sadsadsadsadsadsadsadsadsadsad'
+      filter_one:
+        required: true
+        type: string
+      filter_two:
+        required: true
+        type: string
+        default: './*.md'
+      filter_third:
+        required: false
+        type: string
+      filter_fourth:
+        required: false
+        type: string
+      project_id:
+        required: true
+        type: string
+
+jobs:
+  run_terraform_plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tf-plan-timestamp: ${{ env.TIMESTAMP }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      - name: Setup jq
+        uses: sergeysova/jq-action@v2
+
+      - name: Check for Changes
+        id: filter
+        uses: dorny/paths-filter@v2.10.2
+        if: (github.event_name != 'pull_request')
+        with:
+          token: ${{ inputs.github_token }}
+          filters: |
+            verify_changes:
+              - ${{ inputs.filter_one }}
+              - ${{ inputs.filter_two }}
+              # - ${{ inputs.filter_third }}
+              # - ${{ inputs.filter_fourth }}
+
+      - name: Authenticate to Google Cloud
+        if: ${{ steps.filter.outputs.verify_changes == 'true' }}
+        uses: google-github-actions/auth@v1
+        with:
+          project_id: ${{ inputs.project_id }}
+          token_format: access_token
+          workload_identity_provider: ${{ inputs.wif_provider }}
+          service_account: ${{ inputs.tf_sa }}
+
+      - name: Setup Terraform
+        if: ${{ steps.filter.outputs.verify_changes == 'true' }}
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+          terraform_wrapper: false
+
+      - name: Set up Cloud SDK
+        if: ${{ steps.filter.outputs.verify_changes == 'true' }}
+        uses: google-github-actions/setup-gcloud@v0.6.0
+
+
+      - name: Terraform Init
+        if: ${{ steps.filter.outputs.verify_changes == 'true' }}
+        id: init
+        working-directory: ${{ inputs.application_directory }}
+        shell: bash
+        env:
+          GCS_BUCKET: ${{ inputs.gcs_bucket }}
+        run: |
+          echo $PWD
+          echo "working in" && echo $PWD
+          echo "Terraform Version Using: " && terraform version
+
+          echo "Setting up Backend"
+          TF_BACKEND_BUCKET=$( echo "${{ inputs.gcs_bucket }}" )
+          TF_BACKEND_PREFIX=$( echo "${{ inputs.application_directory }}" )
+
+          echo $TF_BACKEND_BUCKET && \
+          echo $TF_BACKEND_PREFIX
+
+          terraform init -backend-config="bucket=${{ inputs.gcs_bucket }}" -backend-config="prefix=${{ inputs.terraform_backend_prefix }}"
+
+      - name: Terraform Plan
+        if: ${{ steps.filter.outputs.verify_changes == 'true' }}
+        id: plan
+        shell: bash
+        working-directory: ${{ inputs.application_directory }}
+        run: |
+          echo "working in" && echo $PWD
+
+          terraform plan -var-file tfvars/${{ inputs.environment }}.tfvars -out tf.plan && \
+          echo "done taking plan" && \
+          cp tf.plan ${{ inputs.environment }}
+
+          terraform show -json tf.plan | jq '.' > plan.json
+
+      - name: Generate timestamp
+        id: timestamp
+        if: ${{ steps.filter.outputs.verify_changes == 'true' }}
+        run: |
+          echo "TIMESTAMP=$(date +'%Y%m%d%H%M%S')" >> $GITHUB_ENV
+          echo "::save-state name=timestamp_path::$GITHUB_ENV"
+
+      - name: Upload Plan
+        if: ${{ steps.filter.outputs.verify_changes == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tf-plan-${{ inputs.environment }}-${{ env.TIMESTAMP }}
+          path: ./${{ inputs.application_directory }}/tf.plan
+
+  teraform_apply:
+    runs-on: ubuntu-latest
+    needs: run_terraform_plan
+    if: needs.run_terraform_plan.outputs.tf-plan-timestamp != ''
+    environment:
+      name: ${{ inputs.environment }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      - name: Setup jq
+        uses: sergeysova/jq-action@v2
+
+      - name: Check for Changes
+        id: filter
+        uses: dorny/paths-filter@v2.10.2
+        if: (github.event_name != 'pull_request')
+        with:
+          token: ${{ inputs.github_token }}
+          filters: |
+            verify_changes:
+              - ${{ inputs.filter_one }}
+              - ${{ inputs.filter_two }}
+              # - ${{ inputs.filter_third }}
+              # - ${{ inputs.filter_fourth }}
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v1
+        with:
+          token_format: access_token
+          workload_identity_provider: ${{ inputs.wif_provider }}
+          service_account: ${{ inputs.tf_sa }}
+          project_id: ${{ inputs.project_id }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+          terraform_wrapper: false
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v0.6.0
+
+
+      - name: Terraform Init
+        id: init
+        working-directory: ${{ inputs.application_directory }}
+        shell: bash
+        env:
+          GCS_BUCKET: ${{ inputs.gcs_bucket }}
+        run: |
+          echo $PWD
+          echo "working in" && echo $PWD
+          echo "Terraform Version Using: " && terraform version
+
+          echo "Setting up Backend"
+          TF_BACKEND_BUCKET=$( echo "${{ inputs.gcs_bucket }}" )
+          TF_BACKEND_PREFIX=$( echo "${{ inputs.terraform_backend_prefix }}" )
+
+          echo $TF_BACKEND_BUCKET && \
+          echo $TF_BACKEND_PREFIX
+
+          terraform init -backend-config="bucket=${{ inputs.gcs_bucket }}" -backend-config="prefix=${{ inputs.terraform_backend_prefix }}"
+
+      - name: Download Plan
+        uses: actions/download-artifact@v4
+        with:
+          name: tf-plan-${{ inputs.environment }}-${{ needs.run_terraform_plan.outputs.tf-plan-timestamp }}
+          path: ${{ inputs.application_directory }}/tf.plan
+
+      - name: Terraform Apply
+        working-directory: ${{ inputs.application_directory }}
+        run: |
+            terraform apply tf.plan/tf.plan

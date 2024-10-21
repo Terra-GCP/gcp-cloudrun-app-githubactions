@@ -1,0 +1,98 @@
+name: Build and Push Placeholder, Client and Server Docker Image
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'client/**' 
+      - 'server/**'
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - 'client/**' 
+      - 'server/**'
+  workflow_dispatch:
+
+env: 
+  GCP_PROJECT_ID: app-slz-dev-svc-prj-b34d
+  ARTIFACT_REGISTRY: gcr.io
+  CLOUD_RUN_CLIENT_JOB_NAME: client
+  CLOUD_RUN_SERVER_SERVICE_NAME: server
+  SERVICE_ACCOUNT: 756978187988-compute@developer.gserviceaccount.com
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # Authenticate to Google Cloud using service account
+    - name: Authenticate to Google Cloud
+      uses: google-github-actions/auth@v1
+      with:
+        credentials_json: ${{ secrets.NEW_GCP_SERVICE_ACCOUNT_KEY }}
+
+    # Set up Google Cloud SDK
+    - name: Set up Google Cloud SDK
+      uses: google-github-actions/setup-gcloud@v2
+      with:
+        project_id: ${{ env.GCP_PROJECT_ID }}
+
+    # Docker Authentication with Artifact Registry
+    - name: Docker Authentication
+      run: |
+        gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://$ARTIFACT_REGISTRY
+
+    # Build the Docker image for Placeholder app using the Dockerfile
+    - name: Build Placeholder Docker image 
+      run: |
+        docker build --build-arg PROJECT_ID=$GCP_PROJECT_ID -t $ARTIFACT_REGISTRY/$GCP_PROJECT_ID/placeholder:${{ github.sha }} placeholder/.
+
+    - name: Push Placeholder Docker image to Artifact Registry
+      run: |
+        docker push $ARTIFACT_REGISTRY/$GCP_PROJECT_ID/placeholder:${{ github.sha }}
+
+    # Build the Docker image for Avocano Client Deployer app using the Dockerfile 
+    - name: Build Client Deployer app Docker image
+      run: |
+        docker build --build-arg PROJECT_ID=$GCP_PROJECT_ID --build-arg AVOCANO_PURCHASE_MODE=cart -t $ARTIFACT_REGISTRY/$GCP_PROJECT_ID/avocano-client-deployer:${{ github.sha }} client/.
+
+    - name: Push Client Deployer app Docker image to Artifact Registry
+      run: |
+        docker push $ARTIFACT_REGISTRY/$GCP_PROJECT_ID/avocano-client-deployer:${{ github.sha }}
+
+
+    # Build the Docker image for Server Deployer using the Dockerfile
+    - name: Build Server Deployer app Docker image
+      run: |
+        docker build --build-arg PROJECT_ID=$GCP_PROJECT_ID --build-arg AVOCANO_PURCHASE_MODE=cart -t $ARTIFACT_REGISTRY/$GCP_PROJECT_ID/avocano-server-deployer:${{ github.sha }} server/.
+
+    - name: Push Server Deployer app Docker image to Artifact Registry
+      run: |
+        docker push $ARTIFACT_REGISTRY/$GCP_PROJECT_ID/avocano-server-deployer:${{ github.sha }}
+
+    # Deploy Client Deployer app as a Cloud Run Job
+    - name: Deploy Client Job to Cloud Run Job
+      run: |
+        gcloud run jobs deploy $CLOUD_RUN_CLIENT_JOB_NAME \
+          --image $ARTIFACT_REGISTRY/$GCP_PROJECT_ID/avocano-client-deployer:${{ github.sha }} \
+          --region us-central1 \
+          --service-account $SERVICE_ACCOUNT \
+          --quiet
+
+    - name: Execute Client Job
+      run: |
+        gcloud run jobs execute client --region us-central1
+
+    # Deploy Server Deployer app to Cloud Run service
+    - name: Deploy Server to Cloud Run Service
+      run: |
+        gcloud run deploy $CLOUD_RUN_SERVER_SERVICE_NAME \
+          --image $ARTIFACT_REGISTRY/$GCP_PROJECT_ID/avocano-server-deployer:${{ github.sha }} \
+          --platform managed \
+          --region us-central1 \
+          --allow-unauthenticated \
+          --service-account $SERVICE_ACCOUNT \
+          --quiet

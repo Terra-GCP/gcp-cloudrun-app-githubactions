@@ -1,0 +1,42 @@
+name: TF
+
+on:
+  push:
+    branches:
+      - main
+#  pull_request:
+#  workflow_dispatch:
+
+env:
+  TF_LOG: WARN
+  WIF_PROVIDER: "projects/1073113934851/locations/global/workloadIdentityPools/altria-tf-gh-pool/providers/altria-tf-gh-provider"
+  TF_SA: "org-terraform@prj-altria-seed-f2fc.iam.gserviceaccount.com"
+  GCS_BUCKET: "bkt-altria-tfstate-2773"
+  TERRAFORM_VERSION: '1.9.2'
+
+jobs:
+  terraform:
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - { name: dev, application_directory: "infra-iac/nonprod", tf_directory: "infra-iac/nonprod/tfvars", environment: "dev", terraform_backend_prefix: "altria/workloads-infra-iac/nonprod/dev", "project_id": "prj-altria-np-dev-4d1b" }
+          - { name: qa, application_directory: "infra-iac/nonprod", tf_directory: "infra-iac/nonprod/tfvars", environment: "qa", terraform_backend_prefix: "altria/workloads-infra-iac/nonprod/qa", "project_id": "prj-altria-np-qa-fd29" }
+          - { name: prod, application_directory: "infra-iac/prod", tf_directory: "infra-iac/prod/tfvars", environment: "prod", terraform_backend_prefix: "altria/workloads-infra-iac/prod/prod", "project_id": "prj-altria-prod-0449" }
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    uses: 66degrees/altria-ancap-workloads-infra-iac/.github/workflows/tf-apply-template.yaml@main
+    with:
+      wif_provider: "projects/1073113934851/locations/global/workloadIdentityPools/altria-tf-gh-pool/providers/altria-tf-gh-provider"
+      tf_sa: "org-terraform@prj-altria-seed-f2fc.iam.gserviceaccount.com"
+      gcs_bucket: "bkt-altria-tfstate-2773"
+      application_directory: ${{ matrix.app.application_directory }}
+      filter_one: ${{ matrix.app.tf_directory }}/$${{ matrix.app.environment }}.tfvars
+      filter_two: ${{ matrix.app.application_directory }}/*
+      tf_directory: ${{ matrix.app.tf_directory }}
+      environment: ${{ matrix.app.environment }}
+      terraform_version: '1.9.2'
+      terraform_backend_prefix: ${{ matrix.app.terraform_backend_prefix }}
+      project_id: ${{ matrix.app.project_id }}
+      #github_token: ${{ secrets.GITHUB_TOKEN }}
