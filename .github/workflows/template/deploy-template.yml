@@ -1,0 +1,154 @@
+name: 'Services set up and plan'
+description: 'Builds  docker image'
+on:
+  workflow_call:
+    inputs:
+      wif_provider: 
+        description: 'Workload Identity Federation provider'
+        required: true
+      cicd_sa: 
+        description: 'GCP service account for CICD'
+        required: true
+      prefix: 
+        description: 'Prefix to be used in name'
+        required: true
+      env: 
+        description: 'Environment on which to deplouy'
+        required: true
+      artifact_region: 
+        description: 'The region of the artifact registry'
+        required: true
+      gcp_project_id: 
+        description: 'Id of the GCP project'
+        required: true
+      artifact_repo: 
+        description: 'The Artifact repository'
+        required: true
+      service_name: 
+        description: 'The name of the cloudrun service'
+        required: true
+      application_directory: 
+        description: 'The app dir'
+        required: true
+      filter_one: 
+        description: "First path directory whose changes needs to be monitored"
+        required: true
+      file_path: 
+        description: "The docker file path"
+        required: true
+      service_account: 
+        description: "The cloudrun service account"
+        required: true
+      env_port: 
+        description: "The env port"
+        required: true
+      set_env_vars: 
+        description: "The env vars"
+        required: true
+      ingress: 
+        description: "The ingress"
+        required: true
+      memory: 
+        description: "The memory"
+        required: true
+      cpu: 
+        description: "The cpu"
+        required: true
+      concurrency: 
+        description: "The concurrency"
+        required: true
+      min-instances: 
+        description: "The min instances"
+        required: true
+      network: 
+        description: "The network"
+        required: true
+      subnet: 
+        description: "The min no. of instances"
+        required: true
+      vpc-egress: 
+        description: "The egress settings"
+        required: true
+      secrets: 
+        description: "The secrets"
+        required: true
+
+jobs:
+  build-push-deploy-app:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Check for Changes
+        id: check_changes
+        uses: dorny/paths-filter@v2.10.2
+        if: (github.event_name != 'workflow_dispatch')
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          filters: |
+            verify_changes:
+              - ${{ inputs.filter_one }}/**
+
+      # Authenticate to Google Cloud using service account
+      - name: Authenticate to Google Cloud
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        uses: google-github-actions/auth@v1
+        with:
+          token_format: 'access_token'
+          workload_identity_provider: '${{ inputs.wif_provider }}'
+          service_account: '${{ inputs.cicd_sa }}'
+
+      # Set up Google Cloud SDK
+      - name: Set up Google Cloud SDK
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          gcp_project_id: ${{ inputs.gcp_project_id }}
+
+      - name: Docker Auth
+        uses: 'docker/login-action@v3'
+        with:
+          username: 'oauth2accesstoken'
+          password: '${{ steps.auth.outputs.access_token }}'
+          registry: '${{ inputs.artifact_region }}-docker.pkg.dev'
+
+      - name: Build, tag and push container
+        id: build-image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ inputs.file_path }}
+          push: true 
+          tags: |
+            ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.gcp_project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
+
+      - name: Deploy Service to Cloud Run
+        id: deploy
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}
+          region: ${{ inputs.service_region }}
+          image: ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.gcp_project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
+          project_id: ${{ inputs.gcp_project_id }}
+          flags: |
+            --service-account=${{ inputs.service_account }}
+            --no-allow-unauthenticated
+            --port=${{ inputs.env_port }}
+            --set-env-vars=${{ inputs.set_env_vars }} 
+            --ingress=${{ inputs.ingress }}
+            --memory=${{ inputs.memory }}
+            --cpu=${{ inputs.cpu }}
+            --concurrency=${{ inputs.concurrency }}
+            --min-instances=${{ inputs.min-instances }}
+            --network=${{ inputs.network }}
+            --subnet=${{ inputs.subnet }}
+            --vpc-egress=${{ inputs.vpc-egress }}
+            --set-secrets=${{ inputs.secrets }}
+
+      - name: Show Service Output
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        shell: bash
+        run: echo ${{ steps.deploy.outputs.url }} > ${{ inputs.application_directory }}/url.txt
