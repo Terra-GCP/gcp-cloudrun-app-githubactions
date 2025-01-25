@@ -88,7 +88,7 @@ on:
         required: true
       subnet: 
         description: "The subnetwork"
-        type: number
+        type: string
         required: true
       vpc-egress: 
         description: "The egress settings"

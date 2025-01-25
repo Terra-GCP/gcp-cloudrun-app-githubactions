@@ -66,8 +66,8 @@ jobs:
       prefix: 'proposals'
       env: 'dev'
       gcp_project_id: 'leafy-valor-443511-q0'
-      network: 'projects/leafy-valor-443511-q0/global/networks/default'
-      subnet: 'projects/leafy-valor-443511-q0/regions/us-central1/subnetworks/default'
+      network: 'default'
+      subnet: 'default'
       artifact_region: 'us'
       service_region: 'us-central1'
       min_instances: 1
