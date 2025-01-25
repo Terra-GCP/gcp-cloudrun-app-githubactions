@@ -41,36 +41,36 @@ jobs:
 
             # For Webapp Service 2
           - {
-            SERVICE_NAME: 'webapp2', 
-            ARTIFACT_REPO: 'test', 
-            APPLICATION_DIRECTORY: 'server',
-            FILE_PATH: './server/Dockerfile',
-            FILTER_ONE: 'server/**',
-            SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
-            ENV_PORT: '8080',
-            INGRESS: 'internal-and-cloud-load-balancing',
-            SET_ENV_VARS: "ENV_VAR1=value1,ENV_VAR2=value2",
-            MEMORY: "512Mi",
-            CPU: "1",
-            CONCURRENCY: "80",
-            VPC_EGRESS: 'private-ranges-only',
-            SECRETS: 'GOOGLE_API_KEY=secret-api-key-generative-ai:latest'
-          }
+              SERVICE_NAME: 'webapp2', 
+              ARTIFACT_REPO: 'test', 
+              APPLICATION_DIRECTORY: 'server',
+              FILE_PATH: './server/Dockerfile',
+              FILTER_ONE: 'server/**',
+              SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
+              ENV_PORT: '8080',
+              INGRESS: 'internal-and-cloud-load-balancing',
+              SET_ENV_VARS: "ENV_VAR1=value1,ENV_VAR2=value2",
+              MEMORY: "512Mi",
+              CPU: "1",
+              CONCURRENCY: "80",
+              VPC_EGRESS: 'private-ranges-only',
+              SECRETS: 'GOOGLE_API_KEY=secret-api-key-generative-ai:latest'
+            }
     
     uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/deploy-template.yaml@main
     with:
       
       # Common values
-      WIF_PROVIDER: "projects/604929352646/locations/global/workloadIdentityPools/gh-test/providers/gh-test-provider"
-      CICD_SA: "604929352646-compute@developer.gserviceaccount.com"
-      GCP_PROJECT_ID: "leafy-valor-443511-q0"
-      ENV: "dev"
-      NETWORK: "default"
-      SUBNET: "default"
-      PREFIX: "proposals"
-      ARTIFACT_REGION: "us"
-      SERVICE_REGION: "us-central1"
-      MIN_INSTANCES: "1"
+      wif_provider: 'projects/604929352646/locations/global/workloadIdentityPools/gh-test/providers/gh-test-provider'
+      cicd_sa: '604929352646-compute@developer.gserviceaccount.com'
+      prefix: 'proposals'
+      env: 'dev'
+      gcp_project_id: 'leafy-valor-443511-q0'
+      network: 'default'
+      subnet: 'default'
+      artifact_region: 'us'
+      service_region: 'us-central1'
+      min_instances: '1'
 
       # Matrix inputs (service-specific)
       service_name: ${{ matrix.apps.SERVICE_NAME }}
