@@ -31,10 +31,10 @@ jobs:
               SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
               ENV_PORT: '8080',
               INGRESS: 'internal-and-cloud-load-balancing',
-              SET_ENV_VARS: "ENV_VAR1=value1,ENV_VAR2=value2",
-              MEMORY: "512Mi",
-              CPU: "1",
-              CONCURRENCY: "80",
+              SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2',
+              MEMORY: '512Mi',
+              CPU: 1,
+              CONCURRENCY: 80,
               VPC_EGRESS: 'private-ranges-only',
               SECRETS: 'GOOGLE_API_KEY=secret-api-key-generative-ai:latest'
             }
@@ -49,10 +49,10 @@ jobs:
               SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
               ENV_PORT: '8080',
               INGRESS: 'internal-and-cloud-load-balancing',
-              SET_ENV_VARS: "ENV_VAR1=value1,ENV_VAR2=value2",
-              MEMORY: "512Mi",
-              CPU: "1",
-              CONCURRENCY: "80",
+              SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2',
+              MEMORY: '512Mi',
+              CPU: 1,
+              CONCURRENCY: 80,
               VPC_EGRESS: 'private-ranges-only',
               SECRETS: 'GOOGLE_API_KEY=secret-api-key-generative-ai:latest'
             }
@@ -70,7 +70,7 @@ jobs:
       subnet: 'default'
       artifact_region: 'us'
       service_region: 'us-central1'
-      min_instances: '1'
+      min_instances: 1
 
       # Matrix inputs (service-specific)
       service_name: ${{ matrix.apps.SERVICE_NAME }}
