@@ -62,7 +62,7 @@ jobs:
       
       # Common values
       wif_provider: 'projects/604929352646/locations/global/workloadIdentityPools/gh-test/providers/gh-test-provider'
-      cicd_sa: '604929352646-compute@developer.gserviceaccount.com'
+      cicd_sa: 'pipeline-svc@leafy-valor-443511-q0.iam.gserviceaccount.com'
       prefix: 'proposals'
       env: 'dev'
       gcp_project_id: 'leafy-valor-443511-q0'
