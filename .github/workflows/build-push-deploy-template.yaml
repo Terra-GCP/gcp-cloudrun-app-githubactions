@@ -1,112 +1,112 @@
-# name: 'Build, Push and Deploy Template'
+name: 'Build, Push and Deploy Template'
 
-# on:
-#   workflow_call:
-#     inputs:
+on:
+  workflow_call:
+    inputs:
 
-#       app_name:
-#         required: true
-#         type: string
+      app_name:
+        required: true
+        type: string
 
-#       image_name:
-#         required: true
-#         type: string
+      image_name:
+        required: true
+        type: string
 
-#       project_id:
-#         required: true
-#         type: string
+      project_id:
+        required: true
+        type: string
 
-#       region:
-#         required: true
-#         type: string
+      region:
+        required: true
+        type: string
 
-#       artifact_registry:
-#         required: true
-#         type: string
+      artifact_registry:
+        required: true
+        type: string
 
-#       cloud_run_name:
-#         required: true
-#         type: string
+      cloud_run_name:
+        required: true
+        type: string
 
-#       is_job:
-#         required: true
-#         type: string
+      is_job:
+        required: true
+        type: string
 
-#       service_account:
-#         required: true
-#         type: string
+      service_account:
+        required: true
+        type: string
 
-# jobs:
-#   build-push-deploy-app:
-#     runs-on: ubuntu-latest
+jobs:
+  build-push-deploy-app:
+    runs-on: ubuntu-latest
 
-#     steps:
-#       - name: Checkout Code
-#         uses: actions/checkout@v4
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-#       - name: Check for Changes
-#         id: check_changes
-#         uses: dorny/paths-filter@v2.10.2
-#         if: (github.event_name != 'workflow_dispatch')
-#         with:
-#           token: ${{ secrets.GITHUB_TOKEN }}
-#           filters: |
-#             verify_changes:
-#               - ${{ inputs.app_name }}/**
+      - name: Check for Changes
+        id: check_changes
+        uses: dorny/paths-filter@v2.10.2
+        if: (github.event_name != 'workflow_dispatch')
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          filters: |
+            verify_changes:
+              - ${{ inputs.app_name }}/**
 
-#       # Authenticate to Google Cloud using service account
-#       - name: Authenticate to Google Cloud
-#         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
-#         uses: google-github-actions/auth@v1
-#         with:
-#           credentials_json: ${{ secrets.NEW_GCP_SERVICE_ACCOUNT_KEY }}
+      # Authenticate to Google Cloud using service account
+      - name: Authenticate to Google Cloud
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.NEW_GCP_SERVICE_ACCOUNT_KEY }}
 
-#       # Set up Google Cloud SDK
-#       - name: Set up Google Cloud SDK
-#         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
-#         uses: google-github-actions/setup-gcloud@v2
-#         with:
-#           project_id: ${{ inputs.project_id }}
+      # Set up Google Cloud SDK
+      - name: Set up Google Cloud SDK
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ inputs.project_id }}
 
-#       # Docker Authentication with Artifact Registry
-#       - name: Docker Authentication
-#         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
-#         run: |
-#           gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://${{ inputs.artifact_registry }}
+      # Docker Authentication with Artifact Registry
+      - name: Docker Authentication
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://${{ inputs.artifact_registry }}
 
-#       # Build Docker image for the specified app
-#       - name: Build Docker Image
-#         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
-#         run: |
-#           docker build --build-arg PROJECT_ID=${{ inputs.project_id }} -t ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.image_name }}:${{ github.sha }} ${{ inputs.app_name }}/.
+      # Build Docker image for the specified app
+      - name: Build Docker Image
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          docker build --build-arg PROJECT_ID=${{ inputs.project_id }} -t ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.image_name }}:${{ github.sha }} ${{ inputs.app_name }}/.
 
-#       # Push Docker image to Artifact Registry
-#       - name: Push Docker Image
-#         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
-#         run: |
-#           docker push ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.image_name }}:${{ github.sha }}
+      # Push Docker image to Artifact Registry
+      - name: Push Docker Image
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          docker push ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.image_name }}:${{ github.sha }}
 
-#       # Deploy to Cloud Run (Job or Service based on input)
-#       - name: Deploy to Cloud Run
-#         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
-#         run: |
-#           if [[ "${{ inputs.is_job }}" = "true" ]]; then
+      # Deploy to Cloud Run (Job or Service based on input)
+      - name: Deploy to Cloud Run
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          if [[ "${{ inputs.is_job }}" = "true" ]]; then
 
-#             gcloud run jobs deploy ${{ inputs.cloud_run_name }} \
-#               --image ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.image_name }}:${{ github.sha }} \
-#               --region ${{ inputs.region }} \
-#               --service-account ${{ inputs.service_account }} \
-#               --quiet
+            gcloud run jobs deploy ${{ inputs.cloud_run_name }} \
+              --image ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.image_name }}:${{ github.sha }} \
+              --region ${{ inputs.region }} \
+              --service-account ${{ inputs.service_account }} \
+              --quiet
 
-#             gcloud run jobs execute ${{ inputs.cloud_run_name }} --region ${{ inputs.region }}
+            gcloud run jobs execute ${{ inputs.cloud_run_name }} --region ${{ inputs.region }}
 
-#           else
+          else
           
-#             gcloud run deploy ${{ inputs.cloud_run_name }} \
-#               --image ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.image_name }}:${{ github.sha }} \
-#               --platform managed \
-#               --region ${{ inputs.region }} \
-#               --allow-unauthenticated \
-#               --service-account ${{ inputs.service_account }} \
-#               --quiet
-#           fi
+            gcloud run deploy ${{ inputs.cloud_run_name }} \
+              --image ${{ inputs.artifact_registry }}/${{ inputs.project_id }}/${{ inputs.image_name }}:${{ github.sha }} \
+              --platform managed \
+              --region ${{ inputs.region }} \
+              --allow-unauthenticated \
+              --service-account ${{ inputs.service_account }} \
+              --quiet
+          fi
