@@ -7,6 +7,8 @@ on:
       - 'client/**' 
       - 'server/**'
 
+  workflow_dispatch:
+
 jobs:
   app-deploy:
     runs-on: ubuntu-latest
