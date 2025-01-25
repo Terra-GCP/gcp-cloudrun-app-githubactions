@@ -28,7 +28,7 @@ jobs:
               APPLICATION_DIRECTORY: 'client',
               FILE_PATH: './client/Dockerfile',
               FILTER_ONE: 'client/**',
-              SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
+              SERVICE_ACCOUNT: 'pipeline-svc@leafy-valor-443511-q0.iam.gserviceaccount.com',
               ENV_PORT: 8080,
               INGRESS: 'internal-and-cloud-load-balancing',
               SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2',
@@ -46,7 +46,7 @@ jobs:
               APPLICATION_DIRECTORY: 'server',
               FILE_PATH: './server/Dockerfile',
               FILTER_ONE: 'server/**',
-              SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
+              SERVICE_ACCOUNT: 'pipeline-svc@leafy-valor-443511-q0.iam.gserviceaccount.com',
               ENV_PORT: 8080,
               INGRESS: 'internal-and-cloud-load-balancing',
               SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2',
@@ -87,3 +87,4 @@ jobs:
       concurrency: ${{ matrix.apps.CONCURRENCY }}
       vpc-egress: ${{ matrix.apps.VPC_EGRESS }}
       secrets: ${{ matrix.apps.SECRETS }}
+    secrets: inherit
