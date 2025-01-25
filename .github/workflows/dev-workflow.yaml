@@ -28,7 +28,7 @@ jobs:
               APPLICATION_DIRECTORY: 'client',
               FILE_PATH: './client/Dockerfile',
               FILTER_ONE: 'client/**',
-              SERVICE_ACCOUNT: 'pipeline-svc@leafy-valor-443511-q0.iam.gserviceaccount.com',
+              SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
               ENV_PORT: 8080,
               INGRESS: 'internal-and-cloud-load-balancing',
               SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2',
@@ -46,7 +46,7 @@ jobs:
               APPLICATION_DIRECTORY: 'server',
               FILE_PATH: './server/Dockerfile',
               FILTER_ONE: 'server/**',
-              SERVICE_ACCOUNT: 'pipeline-svc@leafy-valor-443511-q0.iam.gserviceaccount.com',
+              SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
               ENV_PORT: 8080,
               INGRESS: 'internal-and-cloud-load-balancing',
               SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2',
@@ -61,9 +61,9 @@ jobs:
     with:
       
       # Common values
-      wif_provider: 'projects/604929352646/locations/global/workloadIdentityPools/gh-test/providers/gh-test-provider'
-      cicd_sa: 'pipeline-svc@leafy-valor-443511-q0.iam.gserviceaccount.com'
-      prefix: 'proposals'
+      wif_provider: 'projects/604929352646/locations/global/workloadIdentityPools/test-test-gh-pool/providers/test-test-gh-provider'
+      cicd_sa: 'test-test-cicd-sa@leafy-valor-443511-q0.iam.gserviceaccount.com'
+      prefix: 'test'
       env: 'dev'
       gcp_project_id: 'leafy-valor-443511-q0'
       network: 'default'
