@@ -78,7 +78,7 @@ on:
         description: "The concurrency"
         type: number
         required: true
-      min-instances: 
+      min_instances: 
         description: "The min no. of instances"
         type: number
         required: true
@@ -169,7 +169,7 @@ jobs:
             --memory=${{ inputs.memory }}
             --cpu=${{ inputs.cpu }}
             --concurrency=${{ inputs.concurrency }}
-            --min-instances=${{ inputs.min-instances }}
+            --min-instances=${{ inputs.min_instances }}
             --network=${{ inputs.network }}
             --subnet=${{ inputs.subnet }}
             --vpc-egress=${{ inputs.vpc-egress }}
