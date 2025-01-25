@@ -65,7 +65,7 @@ jobs:
       cicd_sa: 'test-test-cicd-sa@leafy-valor-443511-q0.iam.gserviceaccount.com'
       prefix: 'test'
       env: 'dev'
-      gcp_project_id: 'leafy-valor-443511-q0'
+      project_id: 'leafy-valor-443511-q0'
       network: 'default'
       subnet: 'default'
       artifact_region: 'us'

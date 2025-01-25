@@ -26,7 +26,7 @@ on:
         description: 'The region of the service'
         type: string
         required: true
-      gcp_project_id: 
+      project_id: 
         description: 'Id of the GCP project'
         type: string
         required: true
@@ -132,7 +132,7 @@ jobs:
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
         uses: google-github-actions/setup-gcloud@v2
         with:
-          gcp_project_id: ${{ inputs.gcp_project_id }}
+          project_id: ${{ inputs.project_id }}
 
       - name: Docker Auth
         uses: 'docker/login-action@v3'
@@ -149,7 +149,7 @@ jobs:
           file: ${{ inputs.file_path }}
           push: true 
           tags: |
-            ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.gcp_project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
+            ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
 
       - name: Deploy Service to Cloud Run
         id: deploy
@@ -158,8 +158,8 @@ jobs:
         with:
           service: ${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}
           region: ${{ inputs.service_region }}
-          image: ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.gcp_project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
-          project_id: ${{ inputs.gcp_project_id }}
+          image: ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
+          project_id: ${{ inputs.project_id }}
           flags: |
             --service-account=${{ inputs.service_account }}
             --no-allow-unauthenticated
