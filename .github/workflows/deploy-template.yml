@@ -1,76 +1,102 @@
 name: 'Services set up and plan'
-description: 'Builds  docker image'
 on:
   workflow_call:
     inputs:
       wif_provider: 
         description: 'Workload Identity Federation provider'
+        type: string
         required: true
       cicd_sa: 
         description: 'GCP service account for CICD'
+        type: string
         required: true
       prefix: 
         description: 'Prefix to be used in name'
+        type: string
         required: true
       env: 
-        description: 'Environment on which to deplouy'
+        description: 'Environment on which to deploy'
+        type: string
         required: true
       artifact_region: 
         description: 'The region of the artifact registry'
+        type: string
+        required: true
+      service_region: 
+        description: 'The region of the service'
+        type: string
         required: true
       gcp_project_id: 
         description: 'Id of the GCP project'
+        type: string
         required: true
       artifact_repo: 
         description: 'The Artifact repository'
+        type: string
         required: true
       service_name: 
         description: 'The name of the cloudrun service'
+        type: string
         required: true
       application_directory: 
         description: 'The app dir'
+        type: string
         required: true
       filter_one: 
         description: "First path directory whose changes needs to be monitored"
+        type: string
         required: true
       file_path: 
         description: "The docker file path"
+        type: string
         required: true
       service_account: 
         description: "The cloudrun service account"
+        type: string
         required: true
       env_port: 
         description: "The env port"
+        type: number
         required: true
       set_env_vars: 
         description: "The env vars"
+        type: string
         required: true
       ingress: 
         description: "The ingress"
+        type: string
         required: true
       memory: 
         description: "The memory"
+        type: string
         required: true
       cpu: 
         description: "The cpu"
+        type: number
         required: true
       concurrency: 
         description: "The concurrency"
+        type: number
         required: true
       min-instances: 
-        description: "The min instances"
+        description: "The min no. of instances"
+        type: number
         required: true
       network: 
         description: "The network"
+        type: string
         required: true
       subnet: 
-        description: "The min no. of instances"
+        description: "The subnetwork"
+        type: number
         required: true
       vpc-egress: 
         description: "The egress settings"
+        type: string
         required: true
       secrets: 
         description: "The secrets"
+        type: string
         required: true
 
 jobs:
@@ -93,6 +119,7 @@ jobs:
 
       # Authenticate to Google Cloud using service account
       - name: Authenticate to Google Cloud
+        id: auth
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
         uses: google-github-actions/auth@v1
         with:

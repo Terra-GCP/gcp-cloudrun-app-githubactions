@@ -2,7 +2,7 @@ name: Services-Deployment-Workflow
 
 on:
   push:
-    branches: [ "latest" ]
+    branches: [ "main" ]
     paths:
       - 'client/**' 
       - 'server/**'
