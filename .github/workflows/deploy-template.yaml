@@ -155,15 +155,21 @@ jobs:
           tags: |
             ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
 
-      - name: Validate Inputs
-        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
-        id: validate_inputs
+      # Dynamically build flags for Cloud Run deployment
+      - name: Build Deployment Flags
+        id: build_flags
         run: |
-          echo "CPU_FLAG=${{ inputs.cpu }}" >> $GITHUB_ENV
-          echo "MEMORY_FLAG=${{ inputs.memory }}" >> $GITHUB_ENV
-          echo "CONCURRENCY_FLAG=${{ inputs.concurrency }}" >> $GITHUB_ENV
-          echo "SET_ENV_VARS_FLAG=${{ inputs.set_env_vars }}" >> $GITHUB_ENV
-          echo "SECRETS_FLAG=${{ inputs.secrets }}" >> $GITHUB_ENV
+          DEPLOY_FLAGS="--service-account=${{ inputs.service_account }} --no-allow-unauthenticated --port=${{ inputs.env_port }} --ingress=${{ inputs.ingress }} --min-instances=${{ inputs.min_instances }} --network=${{ inputs.network }} --subnet=${{ inputs.subnet }} --vpc-egress=${{ inputs.vpc-egress }} --cpu=${{ inputs.cpu }} --memory=${{ inputs.memory }} --concurrency=${{ inputs.concurrency }}"
+          
+          if [[ -n "${{ inputs.set_env_vars }}" ]]; then
+            DEPLOY_FLAGS="$DEPLOY_FLAGS --set-env-vars=${{ inputs.set_env_vars }}"
+          fi
+          
+          if [[ -n "${{ inputs.secrets }}" ]]; then
+            DEPLOY_FLAGS="$DEPLOY_FLAGS --set-secrets=${{ inputs.secrets }}"
+          fi
+          
+          echo "DEPLOY_FLAGS=$DEPLOY_FLAGS" >> $GITHUB_ENV
             
 
       - name: Deploy Service to Cloud Run
@@ -175,20 +181,7 @@ jobs:
           region: ${{ inputs.service_region }}
           image: ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
           project_id: ${{ inputs.project_id }}
-          flags: |
-            --service-account=${{ inputs.service_account }}
-            --no-allow-unauthenticated
-            --port=${{ inputs.env_port }}
-            --ingress=${{ inputs.ingress }}
-            --min-instances=${{ inputs.min_instances }}
-            --network=${{ inputs.network }}
-            --subnet=${{ inputs.subnet }}
-            --vpc-egress=${{ inputs.vpc-egress }}
-            ${{ inputs.cpu && format('--cpu={}', inputs.cpu) || '' }}
-            ${{ inputs.memory && format('--memory={}', inputs.memory) || '' }}
-            ${{ inputs.concurrency && format('--concurrency={}', inputs.concurrency) || '' }}
-            ${{ inputs.set_env_vars && format('--set-env-vars={}', inputs.set_env_vars) || '' }}
-            ${{ inputs.secrets && format('--set-secrets={}', inputs.secrets) || '' }}
+          flags: ${{ env.DEPLOY_FLAGS }}
 
       - name: Show Service Output
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
