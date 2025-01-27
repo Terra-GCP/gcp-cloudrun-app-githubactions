@@ -18,6 +18,10 @@ on:
         description: 'Environment on which to deploy'
         type: string
         required: true
+      project_id: 
+        description: 'Id of the GCP project'
+        type: string
+        required: true
       artifact_region: 
         description: 'The region of the artifact registry'
         type: string
@@ -26,27 +30,40 @@ on:
         description: 'The region of the service'
         type: string
         required: true
-      project_id: 
-        description: 'Id of the GCP project'
+      network: 
+        description: "The network"
+        type: string
+        required: true
+      subnet: 
+        description: "The subnetwork"
+        type: string
+        required: true
+      ingress: 
+        description: "The ingress"
+        type: string
+        required: true
+      vpc-egress: 
+        description: "The egress settings"
+        type: string
+        required: true
+      min_instances: 
+        description: "The min no. of instances"
+        type: number
+        required: false
+        default: 1
+      service_name: 
+        description: 'The name of the cloudrun service'
         type: string
         required: true
       artifact_repo: 
         description: 'The Artifact repository'
         type: string
         required: true
-      service_name: 
-        description: 'The name of the cloudrun service'
-        type: string
-        required: true
       application_directory: 
         description: 'The app dir'
         type: string
         required: true
-      filter_one: 
-        description: "First path directory whose changes needs to be monitored"
-        type: string
-        required: true
-      file_path: 
+      docker_file_path: 
         description: "The docker file path"
         type: string
         required: true
@@ -58,46 +75,31 @@ on:
         description: "The env port"
         type: number
         required: true
-      set_env_vars: 
-        description: "The env vars"
-        type: string
-        required: true
-      ingress: 
-        description: "The ingress"
-        type: string
-        required: true
-      memory: 
-        description: "The memory"
-        type: string
-        required: true
       cpu: 
         description: "The cpu"
         type: number
-        required: true
+        required: false
+        default: 1
+      memory: 
+        description: "The memory"
+        type: string
+        required: false
+        default: "512Mi"
       concurrency: 
         description: "The concurrency"
         type: number
-        required: true
-      min_instances: 
-        description: "The min no. of instances"
-        type: number
-        required: true
-      network: 
-        description: "The network"
+        required: false
+        default: ""
+      set_env_vars: 
+        description: "The env vars"
         type: string
-        required: true
-      subnet: 
-        description: "The subnetwork"
-        type: string
-        required: true
-      vpc-egress: 
-        description: "The egress settings"
-        type: string
-        required: true
+        required: false
+        default: ""
       secrets: 
         description: "The secrets"
         type: string
-        required: true
+        required: false
+        default: ""
 
 jobs:
   build-push-deploy-app:
@@ -108,19 +110,19 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check for Changes
+        if: (github.event_name != 'workflow_dispatch')
         id: check_changes
         uses: dorny/paths-filter@v2.10.2
-        if: (github.event_name != 'workflow_dispatch')
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           filters: |
             verify_changes:
-              - ${{ inputs.filter_one }}/**
+              - ${{ inputs.application_directory }}/**
 
       # Authenticate to Google Cloud using service account
       - name: Authenticate to Google Cloud
-        id: auth
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        id: auth
         uses: google-github-actions/auth@v1
         with:
           token_format: 'access_token'
@@ -135,6 +137,7 @@ jobs:
           project_id: ${{ inputs.project_id }}
 
       - name: Docker Auth
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
         uses: 'docker/login-action@v3'
         with:
           username: 'oauth2accesstoken'
@@ -142,18 +145,19 @@ jobs:
           registry: '${{ inputs.artifact_region }}-docker.pkg.dev'
 
       - name: Build, tag and push container
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
         id: build-image
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ${{ inputs.file_path }}
+          file: ${{ inputs.docker_file_path }}
           push: true 
           tags: |
             ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
 
       - name: Deploy Service to Cloud Run
-        id: deploy
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        id: deploy
         uses: google-github-actions/deploy-cloudrun@v2
         with:
           service: ${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}
@@ -164,16 +168,16 @@ jobs:
             --service-account=${{ inputs.service_account }}
             --no-allow-unauthenticated
             --port=${{ inputs.env_port }}
-            --set-env-vars=${{ inputs.set_env_vars }} 
             --ingress=${{ inputs.ingress }}
-            --memory=${{ inputs.memory }}
-            --cpu=${{ inputs.cpu }}
-            --concurrency=${{ inputs.concurrency }}
             --min-instances=${{ inputs.min_instances }}
             --network=${{ inputs.network }}
             --subnet=${{ inputs.subnet }}
             --vpc-egress=${{ inputs.vpc-egress }}
-            --set-secrets=${{ inputs.secrets }}
+            ${{ inputs.cpu != '' && inputs.cpu != null && format('--cpu={0}', inputs.cpu) || '' }}
+            ${{ inputs.memory != '' && inputs.memory != null && format('--memory={0}', inputs.memory) || '' }}
+            ${{ inputs.concurrency != '' && inputs.concurrency != null && format('--concurrency={0}', inputs.concurrency) || '' }}
+            ${{ inputs.set_env_vars != '' && inputs.set_env_vars != null && format('--set-env-vars={0}', inputs.set_env_vars) || '' }}
+            ${{ inputs.secrets != '' && inputs.secrets != null && format('--set-secrets={0}', inputs.secrets) || '' }}
 
       - name: Show Service Output
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}

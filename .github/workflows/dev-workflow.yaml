@@ -2,10 +2,10 @@ name: Services-Deployment-Workflow
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "dev" ]
     paths:
-      - 'client/**' 
-      - 'server/**'
+      - 'services/**'
+    #  - '.github/**'
 
   workflow_dispatch:
 
@@ -21,40 +21,31 @@ jobs:
 
         apps:
 
-          # For Webapp Service 1
+          # For Hello World Service
           - {
-              SERVICE_NAME: 'webapp', 
+              SERVICE_NAME: 'hello', 
               ARTIFACT_REPO: 'test', 
-              APPLICATION_DIRECTORY: 'client',
-              FILE_PATH: './client/Dockerfile',
-              FILTER_ONE: 'client/**',
+              APPLICATION_DIRECTORY: 'services/helloworld',
+              DOCKER_FILE_PATH: './helloworld/Dockerfile',
               SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
               ENV_PORT: 8080,
-              INGRESS: 'internal-and-cloud-load-balancing',
-              SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2',
-              MEMORY: '512Mi',
               CPU: 1,
-              CONCURRENCY: 80,
-              VPC_EGRESS: 'private-ranges-only',
-              SECRETS: 'GOOGLE_API_KEY=secret-api-key-generative-ai:latest'
+              MEMORY: '512Mi',
+              SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2'
             }
 
-            # For Webapp Service 2
+          # For Image Processing Service
           - {
-              SERVICE_NAME: 'webapp2', 
+              SERVICE_NAME: 'image-processing', 
               ARTIFACT_REPO: 'test', 
-              APPLICATION_DIRECTORY: 'server',
-              FILE_PATH: './server/Dockerfile',
-              FILTER_ONE: 'server/**',
+              APPLICATION_DIRECTORY: 'image-processing',
+              DOCKER_FILE_PATH: './image-processing/Dockerfile',
               SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
-              ENV_PORT: 8080,
-              INGRESS: 'internal-and-cloud-load-balancing',
-              SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2',
-              MEMORY: '512Mi',
-              CPU: 1,
-              CONCURRENCY: 80,
-              VPC_EGRESS: 'private-ranges-only',
-              SECRETS: 'GOOGLE_API_KEY=secret-api-key-generative-ai:latest'
+              ENV_PORT: 3000,
+              CPU: 2,
+              MEMORY: '4Gi',
+              CONCURRENCY: 1,
+              SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2'
             }
     
     uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/deploy-template.yaml@main
@@ -66,25 +57,24 @@ jobs:
       prefix: 'test'
       env: 'dev'
       project_id: 'leafy-valor-443511-q0'
-      network: 'default'
-      subnet: 'default'
       artifact_region: 'us'
       service_region: 'us-central1'
+      network: 'default'
+      subnet: 'default'
+      ingress: 'internal-and-cloud-load-balancing'
+      vpc-egress: 'private-ranges-only'
       min_instances: 1
 
       # Matrix inputs (service-specific)
       service_name: ${{ matrix.apps.SERVICE_NAME }}
       artifact_repo: ${{ matrix.apps.ARTIFACT_REPO }}
       application_directory: ${{ matrix.apps.APPLICATION_DIRECTORY }}
-      file_path: ${{ matrix.apps.FILE_PATH }}
-      filter_one: ${{ matrix.apps.FILTER_ONE }}
+      docker_file_path: ${{ matrix.apps.DOCKER_FILE_PATH }}
       service_account: ${{ matrix.apps.SERVICE_ACCOUNT }}
       env_port: ${{ matrix.apps.ENV_PORT }}
-      ingress: ${{ matrix.apps.INGRESS }}
-      set_env_vars: ${{ matrix.apps.SET_ENV_VARS }}
-      memory: ${{ matrix.apps.MEMORY }}
       cpu: ${{ matrix.apps.CPU }}
+      memory: ${{ matrix.apps.MEMORY }}
       concurrency: ${{ matrix.apps.CONCURRENCY }}
-      vpc-egress: ${{ matrix.apps.VPC_EGRESS }}
+      set_env_vars: ${{ matrix.apps.SET_ENV_VARS }}
       secrets: ${{ matrix.apps.SECRETS }}
     secrets: inherit
