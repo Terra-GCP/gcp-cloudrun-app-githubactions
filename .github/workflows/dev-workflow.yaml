@@ -25,8 +25,8 @@ jobs:
           - {
               SERVICE_NAME: 'hello', 
               ARTIFACT_REPO: 'test', 
-              APPLICATION_DIRECTORY: 'helloworld',
-              DOCKER_FILE_PATH: './helloworld/Dockerfile',
+              APPLICATION_DIRECTORY: 'services/helloworld',
+              DOCKER_FILE_PATH: './services/helloworld/Dockerfile',
               SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
               ENV_PORT: 8080,
               CPU: 1,
@@ -39,8 +39,8 @@ jobs:
           - {
               SERVICE_NAME: 'image-processing', 
               ARTIFACT_REPO: 'test', 
-              APPLICATION_DIRECTORY: 'image-processing',
-              DOCKER_FILE_PATH: './image-processing/Dockerfile',
+              APPLICATION_DIRECTORY: 'services/image-processing',
+              DOCKER_FILE_PATH: './services/image-processing/Dockerfile',
               SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
               ENV_PORT: 3000,
               CPU: 2,
