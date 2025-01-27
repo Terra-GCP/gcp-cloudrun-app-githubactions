@@ -31,8 +31,8 @@ jobs:
               ENV_PORT: 8080,
               CPU: 1,
               MEMORY: '512Mi',
-              SET_ENV_VARS: "",
-              SECRETS: ""
+              SET_ENV_VARS: "--set-env-vars=",
+              SECRETS: "--set-secrets="
             }
 
           # For Image Processing Service
@@ -45,7 +45,7 @@ jobs:
               ENV_PORT: 3000,
               CPU: 2,
               MEMORY: '4Gi',
-              SET_ENV_VARS: "----set-env-vars=VAR1=value1,VAR2=value2",
+              SET_ENV_VARS: "--set-env-vars=VAR1=value1,VAR2=value2",
               SECRETS: "--set-secrets='secret1:test,secret2:test2'"
             }
     

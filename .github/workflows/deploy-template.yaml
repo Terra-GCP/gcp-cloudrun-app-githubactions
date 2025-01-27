@@ -204,9 +204,9 @@ jobs:
             --network=${{ inputs.network }}
             --subnet=${{ inputs.subnet }}
             --vpc-egress=${{ inputs.vpc-egress }}
-            ${{ inputs.concurrency != '' && inputs.concurrency || '' }}
-            ${{ inputs.set_env_vars != '' && inputs.set_env_vars || '' }}
-            ${{ inputs.secrets != '' && inputs.secrets || '' }}
+            --concurrency=${{ inputs.concurrency }}
+            ${{ inputs.set_env_vars }}
+            ${{ inputs.secrets }}
 
       - name: Show Service Output
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
