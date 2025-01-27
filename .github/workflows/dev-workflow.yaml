@@ -75,7 +75,7 @@ jobs:
       env_port: ${{ matrix.apps.ENV_PORT }}
       cpu: ${{ matrix.apps.CPU }}
       memory: ${{ matrix.apps.MEMORY }}
-      concurrency: ${{ matrix.apps.CONCURRENCY }}
+      concurrency: ${{ matrix.apps.CONCURRENCY || 80 }}
       set_env_vars: ${{ matrix.apps.SET_ENV_VARS }}
       secrets: ${{ matrix.apps.SECRETS }}
     secrets: inherit
