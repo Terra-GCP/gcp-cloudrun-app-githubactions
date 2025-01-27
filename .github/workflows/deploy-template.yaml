@@ -160,7 +160,7 @@ jobs:
         id: build_flags
         run: |
           DEPLOY_FLAGS="--service-account=${{ inputs.service_account }} --no-allow-unauthenticated --port=${{ inputs.env_port }} --ingress=${{ inputs.ingress }} --min-instances=${{ inputs.min_instances }} --network=${{ inputs.network }} --subnet=${{ inputs.subnet }} --vpc-egress=${{ inputs.vpc-egress }} --cpu=${{ inputs.cpu }} --memory=${{ inputs.memory }} --concurrency=${{ inputs.concurrency }}"
-          
+
           if [[ -n "${{ inputs.set_env_vars }}" ]]; then
             DEPLOY_FLAGS="$DEPLOY_FLAGS --set-env-vars=${{ inputs.set_env_vars }}"
           fi
@@ -168,7 +168,7 @@ jobs:
           if [[ -n "${{ inputs.secrets }}" ]]; then
             DEPLOY_FLAGS="$DEPLOY_FLAGS --set-secrets=${{ inputs.secrets }}"
           fi
-          
+
           echo "DEPLOY_FLAGS=$DEPLOY_FLAGS" >> $GITHUB_ENV
             
 
