@@ -89,7 +89,6 @@ on:
         description: "The concurrency"
         type: number
         required: false
-        default: 
       set_env_vars: 
         description: "The env vars"
         type: string
