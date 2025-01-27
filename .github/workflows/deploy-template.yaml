@@ -155,7 +155,7 @@ jobs:
           tags: |
             ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
 
-      - name: Validate Optional Inputs
+      - name: Validate Inputs
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
         id: validate_inputs
         run: |
@@ -184,11 +184,11 @@ jobs:
             --network=${{ inputs.network }}
             --subnet=${{ inputs.subnet }}
             --vpc-egress=${{ inputs.vpc-egress }}
-            ${{ env.CPU_FLAG != '' && format('--cpu={}', env.CPU_FLAG) || '' }}
-            ${{ env.MEMORY_FLAG != '' && format('--memory={}', env.MEMORY_FLAG) || '' }}
-            ${{ env.CONCURRENCY_FLAG != '' && format('--concurrency={}', env.CONCURRENCY_FLAG) || '' }}
-            ${{ env.SET_ENV_VARS_FLAG != '' && format('--set-env-vars={}', env.SET_ENV_VARS_FLAG) || '' }}
-            ${{ env.SECRETS_FLAG != '' && format('--set-secrets={}', env.SECRETS_FLAG) || '' }}
+            ${{ inputs.cpu && format('--cpu={}', inputs.cpu) || '' }}
+            ${{ inputs.memory && format('--memory={}', inputs.memory) || '' }}
+            ${{ inputs.concurrency && format('--concurrency={}', inputs.concurrency) || '' }}
+            ${{ inputs.set_env_vars && format('--set-env-vars={}', inputs.set_env_vars) || '' }}
+            ${{ inputs.secrets && format('--set-secrets={}', inputs.secrets) || '' }}
 
       - name: Show Service Output
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
