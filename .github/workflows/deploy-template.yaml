@@ -155,6 +155,17 @@ jobs:
           tags: |
             ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
 
+      - name: Validate Optional Inputs
+        if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
+        id: validate_inputs
+        run: |
+          echo "CPU_FLAG=${{ inputs.cpu }}" >> $GITHUB_ENV
+          echo "MEMORY_FLAG=${{ inputs.memory }}" >> $GITHUB_ENV
+          echo "CONCURRENCY_FLAG=${{ inputs.concurrency }}" >> $GITHUB_ENV
+          echo "SET_ENV_VARS_FLAG=${{ inputs.set_env_vars }}" >> $GITHUB_ENV
+          echo "SECRETS_FLAG=${{ inputs.secrets }}" >> $GITHUB_ENV
+            
+
       - name: Deploy Service to Cloud Run
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
         id: deploy
@@ -173,11 +184,11 @@ jobs:
             --network=${{ inputs.network }}
             --subnet=${{ inputs.subnet }}
             --vpc-egress=${{ inputs.vpc-egress }}
-            ${{ inputs.cpu && format('--cpu {}', inputs.cpu) || '' }}
-            ${{ inputs.memory && format('--memory {}', inputs.memory) || '' }}
-            ${{ inputs.concurrency && format('--concurrency {}', inputs.concurrency) || '' }}
-            ${{ inputs.set_env_vars && format('--set-env-vars {}', inputs.set_env_vars) || '' }}
-            ${{ inputs.secrets && format('--set-secrets {}', inputs.secrets) || '' }}
+            ${{ env.CPU_FLAG != '' && format('--cpu={}', env.CPU_FLAG) || '' }}
+            ${{ env.MEMORY_FLAG != '' && format('--memory={}', env.MEMORY_FLAG) || '' }}
+            ${{ env.CONCURRENCY_FLAG != '' && format('--concurrency={}', env.CONCURRENCY_FLAG) || '' }}
+            ${{ env.SET_ENV_VARS_FLAG != '' && format('--set-env-vars={}', env.SET_ENV_VARS_FLAG) || '' }}
+            ${{ env.SECRETS_FLAG != '' && format('--set-secrets={}', env.SECRETS_FLAG) || '' }}
 
       - name: Show Service Output
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
