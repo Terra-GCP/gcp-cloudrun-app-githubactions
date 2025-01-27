@@ -186,27 +186,22 @@ jobs:
           tags: |
             ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
 
-      # Construct flags for Cloud Run deployment
-      - name: Construct Flags for Cloud Run Deployment
+      # Construct the flags dynamically
+      - name: Construct flags for Cloud Run deployment
         id: construct_flags
         run: |
           flags="--service-account=${{ inputs.service_account }} --no-allow-unauthenticated --port=${{ inputs.env_port }} --ingress=${{ inputs.ingress }} --min-instances=${{ inputs.min_instances }} --network=${{ inputs.network }} --subnet=${{ inputs.subnet }} --vpc-egress=${{ inputs.vpc-egress }} --cpu=${{ inputs.cpu }} --memory=${{ inputs.memory }}"
 
-          # Add optional flags only if they are provided
-          if [ -n "${{ inputs.concurrency }}" ]; then
-            flags="$flags --concurrency=${{ inputs.concurrency }}"
-          fi
-
-          if [ -n "${{ inputs.set_env_vars }}" ]; then
+          # Conditionally add flags for env vars and secrets
+          if [[ -n "${{ inputs.set_env_vars }}" ]]; then
             flags="$flags --set-env-vars=${{ inputs.set_env_vars }}"
           fi
-
-          if [ -n "${{ inputs.secrets }}" ]; then
+          if [[ -n "${{ inputs.secrets }}" ]]; then
             flags="$flags --set-secrets=${{ inputs.secrets }}"
           fi
 
-          echo "Flags: $flags"
-          echo "flags=$flags" >> $GITHUB_ENV
+          echo "Constructed flags: $flags"
+          echo "::set-output name=flags::$flags"
 
       - name: Deploy Service to Cloud Run
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
@@ -217,7 +212,7 @@ jobs:
           region: ${{ inputs.service_region }}
           image: ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
           project_id: ${{ inputs.project_id }}
-          flags: ${{ env.flags }}
+          flags: ${{ steps.construct_flags.outputs.flags }}
 
       - name: Show Service Output
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
