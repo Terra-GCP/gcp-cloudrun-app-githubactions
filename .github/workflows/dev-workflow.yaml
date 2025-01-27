@@ -31,7 +31,9 @@ jobs:
               ENV_PORT: 8080,
               CPU: 1,
               MEMORY: '512Mi',
-              SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2'
+              CONCURRENCY: '',
+              SET_ENV_VARS: '',
+              SECRETS: ''
             }
 
           # For Image Processing Service
@@ -44,8 +46,9 @@ jobs:
               ENV_PORT: 3000,
               CPU: 2,
               MEMORY: '4Gi',
-              CONCURRENCY: 1,
-              SET_ENV_VARS: 'ENV_VAR1=value1,ENV_VAR2=value2'
+              CONCURRENCY: '',
+              SET_ENV_VARS: '',
+              SECRETS: ''
             }
     
     uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/deploy-template.yaml@main
