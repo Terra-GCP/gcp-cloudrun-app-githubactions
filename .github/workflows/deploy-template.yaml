@@ -173,11 +173,11 @@ jobs:
             --network=${{ inputs.network }}
             --subnet=${{ inputs.subnet }}
             --vpc-egress=${{ inputs.vpc-egress }}
-            ${{ inputs.cpu != '' && inputs.cpu != null && format('--cpu={0}', inputs.cpu) || '' }}
-            ${{ inputs.memory != '' && inputs.memory != null && format('--memory={0}', inputs.memory) || '' }}
-            ${{ inputs.concurrency != '' && inputs.concurrency != null && format('--concurrency={0}', inputs.concurrency) || '' }}
-            ${{ inputs.set_env_vars != '' && inputs.set_env_vars != null && format('--set-env-vars={0}', inputs.set_env_vars) || '' }}
-            ${{ inputs.secrets != '' && inputs.secrets != null && format('--set-secrets={0}', inputs.secrets) || '' }}
+            ${{ inputs.cpu && format('--cpu {}', inputs.cpu) || '' }}
+            ${{ inputs.memory && format('--memory {}', inputs.memory) || '' }}
+            ${{ inputs.concurrency && format('--concurrency {}', inputs.concurrency) || '' }}
+            ${{ inputs.set_env_vars && format('--set-env-vars {}', inputs.set_env_vars) || '' }}
+            ${{ inputs.secrets && format('--set-secrets {}', inputs.secrets) || '' }}
 
       - name: Show Service Output
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}

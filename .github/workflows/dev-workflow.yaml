@@ -25,7 +25,7 @@ jobs:
           - {
               SERVICE_NAME: 'hello', 
               ARTIFACT_REPO: 'test', 
-              APPLICATION_DIRECTORY: 'services/helloworld',
+              APPLICATION_DIRECTORY: 'helloworld',
               DOCKER_FILE_PATH: './helloworld/Dockerfile',
               SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
               ENV_PORT: 8080,
