@@ -47,8 +47,8 @@ jobs:
               CPU: 2,
               MEMORY: '4Gi',
               CONCURRENCY: "",
-              SET_ENV_VARS: "",
-              SECRETS: ""
+              SET_ENV_VARS: "--env=VAR1=value1,VAR2=value2",
+              SECRETS: "--set-secrets='secret1:test,secret2:test2'"
             }
     
     uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/deploy-template.yaml@main
