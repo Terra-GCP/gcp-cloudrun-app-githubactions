@@ -119,6 +119,37 @@ jobs:
             verify_changes:
               - ${{ inputs.application_directory }}/**
 
+      # Check for empty required inputs
+      - name: Validate Inputs
+        id: validate_inputs
+        run: |
+          required_inputs=(
+            "${{ inputs.wif_provider }}"
+            "${{ inputs.cicd_sa }}"
+            "${{ inputs.prefix }}"
+            "${{ inputs.env }}"
+            "${{ inputs.project_id }}"
+            "${{ inputs.artifact_region }}"
+            "${{ inputs.service_region }}"
+            "${{ inputs.network }}"
+            "${{ inputs.subnet }}"
+            "${{ inputs.ingress }}"
+            "${{ inputs.vpc-egress }}"
+            "${{ inputs.service_name }}"
+            "${{ inputs.artifact_repo }}"
+            "${{ inputs.application_directory }}"
+            "${{ inputs.docker_file_path }}"
+            "${{ inputs.service_account }}"
+            "${{ inputs.env_port }}"
+          )
+          
+          for input in "${required_inputs[@]}"; do
+            if [[ -z "$input" ]]; then
+              echo "Error: Missing required input!"
+              exit 1
+            fi
+          done
+
       # Authenticate to Google Cloud using service account
       - name: Authenticate to Google Cloud
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
@@ -155,22 +186,27 @@ jobs:
           tags: |
             ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
 
-      # Dynamically build flags for Cloud Run deployment
-      - name: Build Deployment Flags
-        id: build_flags
+      # Construct flags for Cloud Run deployment
+      - name: Construct Flags for Cloud Run Deployment
+        id: construct_flags
         run: |
-          DEPLOY_FLAGS="--service-account=${{ inputs.service_account }} --no-allow-unauthenticated --port=${{ inputs.env_port }} --ingress=${{ inputs.ingress }} --min-instances=${{ inputs.min_instances }} --network=${{ inputs.network }} --subnet=${{ inputs.subnet }} --vpc-egress=${{ inputs.vpc-egress }} --cpu=${{ inputs.cpu }} --memory=${{ inputs.memory }} --concurrency=${{ inputs.concurrency }}"
+          flags="--service-account=${{ inputs.service_account }} --no-allow-unauthenticated --port=${{ inputs.env_port }} --ingress=${{ inputs.ingress }} --min-instances=${{ inputs.min_instances }} --network=${{ inputs.network }} --subnet=${{ inputs.subnet }} --vpc-egress=${{ inputs.vpc-egress }} --cpu=${{ inputs.cpu }} --memory=${{ inputs.memory }}"
 
-          if [[ -n "${{ inputs.set_env_vars }}" ]]; then
-            DEPLOY_FLAGS="$DEPLOY_FLAGS --set-env-vars=${{ inputs.set_env_vars }}"
-          fi
-          
-          if [[ -n "${{ inputs.secrets }}" ]]; then
-            DEPLOY_FLAGS="$DEPLOY_FLAGS --set-secrets=${{ inputs.secrets }}"
+          # Add optional flags only if they are provided
+          if [ -n "${{ inputs.concurrency }}" ]; then
+            flags="$flags --concurrency=${{ inputs.concurrency }}"
           fi
 
-          echo "DEPLOY_FLAGS=$DEPLOY_FLAGS" >> $GITHUB_ENV
-            
+          if [ -n "${{ inputs.set_env_vars }}" ]; then
+            flags="$flags --set-env-vars=${{ inputs.set_env_vars }}"
+          fi
+
+          if [ -n "${{ inputs.secrets }}" ]; then
+            flags="$flags --set-secrets=${{ inputs.secrets }}"
+          fi
+
+          echo "Flags: $flags"
+          echo "flags=$flags" >> $GITHUB_ENV
 
       - name: Deploy Service to Cloud Run
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
@@ -181,7 +217,7 @@ jobs:
           region: ${{ inputs.service_region }}
           image: ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
           project_id: ${{ inputs.project_id }}
-          flags: ${{ env.DEPLOY_FLAGS }}
+          flags: ${{ env.flags }}
 
       - name: Show Service Output
         if: ${{ steps.check_changes.outputs.verify_changes == 'true' || github.event_name == 'workflow_dispatch' }}
