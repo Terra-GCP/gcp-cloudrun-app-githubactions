@@ -1,0 +1,62 @@
+name: 'Build, Push and Deploy Workflow'
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'client/**'
+      - 'server/**'
+
+  workflow_dispatch:
+
+jobs:
+  build-push-deploy:
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+
+    strategy:
+      fail-fast: false
+      matrix:
+
+        app:
+
+          # For Client CloudRun Job
+          - { 
+              SERVICE_NAME: 'client-cloudrun-job',
+              APPLICATION_DIRECTORY: 'client',
+              DOCKER_FILE_PATH: '.client/Dockerfile',
+              LIBS_DIRECTORY: '',
+              is_job: true
+            }
+
+          # For Server CloudRun Service
+          - {
+              SERVICE_NAME: 'server-cloudrun-service',
+              APPLICATION_DIRECTORY: 'server',
+              DOCKER_FILE_PATH: '.server/Dockerfile',
+              LIBS_DIRECTORY: '', 
+              is_job: false, 
+            }
+    
+    uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/build-push-deploy-template.yaml@main
+    with:
+
+      # Common values
+      wif_provider: 'projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/<WIF_POOL_ID>/providers/<WIF_POOL_PROVIDER_ID>'
+      cicd_sa: '<SA_NAME>@<PROJECT_ID>.iam.gserviceaccount.com'
+      prefix: 'app'
+      env: 'dev'
+      project_id: '<PROJECT_ID>'
+      artifact_repo: '<ARTIFACT_REPO_NAME>'
+      artifact_region: 'us'
+      service_region: 'us-central1'
+
+      # Matrix inputs (service-specific)
+      service_name: ${{ matrix.apps.SERVICE_NAME }}
+      application_directory: ${{ matrix.apps.APPLICATION_DIRECTORY }}
+      libs_directory: ${{ matrix.apps.LIBS_DIRECTORY }}
+      docker_file_path: ${{ matrix.apps.DOCKER_FILE_PATH }}
+      is_job: ${{ matrix.app.is_job }}
+      
+    secrets: inherit
