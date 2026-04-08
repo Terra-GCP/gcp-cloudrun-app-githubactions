@@ -1,96 +1,60 @@
-name: Services-Deployment-Workflow
+# Calls reusable: .github/workflows/cloudrun-deploy-reusable.yaml
+# Matrix rows come entirely from repo Variable CLOUDRUN_DEPLOY_INCLUDE_JSON (see docs/setup-and-use.md).
+name: Cloud Run — build, push, deploy
+
+permissions:
+  contents: read
+  id-token: write
 
 on:
   push:
-    branches: [ "latest" ]
-    paths:
-      - 'client/**' 
-      - 'server/**'
+    branches:
+      - main
+      - latest
+
+  workflow_dispatch:
+    inputs:
+      skip_deploy:
+        description: Build and push image only (skip gcloud deploy / job execute)
+        type: boolean
+        required: false
+        default: false
+      skip_path_filter:
+        description: Run all matrix rows regardless of touched paths (full rollout)
+        type: boolean
+        required: false
+        default: false
 
 jobs:
-  app-deploy:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: 'read'
-      id-token: 'write'
-
-    env:
-      WIF_PROVIDER: "projects/604929352646/locations/global/workloadIdentityPools/gh-test/providers/gh-test-provider"
-      CICD_SA: "604929352646-compute@developer.gserviceaccount.com"
-      GCP_PROJECT_ID: "leafy-valor-443511-q0"
-      ENV: "dev"
-      NETWORK: "default"
-      SUBNET: "default"
-      PREFIX: "proposals"
-      ARTIFACT_REGION: "us"
-      SERVICE_REGION: "us-central1"
-      MIN_INSTANCES: "1"
-
+  deploy:
     strategy:
       fail-fast: false
       matrix:
+        include: ${{ fromJSON(vars.CLOUDRUN_DEPLOY_INCLUDE_JSON) }}
 
-        apps:
-
-          # For Webapp Service 1
-          - {
-              SERVICE_NAME: 'webapp', 
-              ARTIFACT_REPO: 'test', 
-              APPLICATION_DIRECTORY: 'client',
-              FILE_PATH: './client/Dockerfile',
-              FILTER_ONE: 'client/**',
-              SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
-              ENV_PORT: '8080',
-              INGRESS: 'internal-and-cloud-load-balancing',
-              SET_ENV_VARS: "ENV_VAR1=value1,ENV_VAR2=value2",
-              MEMORY: "512Mi",
-              CPU: "1",
-              CONCURRENCY: "80",
-              VPC_EGRESS: 'private-ranges-only',
-              SECRETS: 'GOOGLE_API_KEY=secret-api-key-generative-ai:latest'
-            }
-
-            # For Webapp Service 2
-          - {
-            SERVICE_NAME: 'webapp2', 
-            ARTIFACT_REPO: 'test', 
-            APPLICATION_DIRECTORY: 'server',
-            FILE_PATH: './server/Dockerfile',
-            FILTER_ONE: 'server/**',
-            SERVICE_ACCOUNT: '604929352646-compute@developer.gserviceaccount.com',
-            ENV_PORT: '8080',
-            INGRESS: 'internal-and-cloud-load-balancing',
-            SET_ENV_VARS: "ENV_VAR1=value1,ENV_VAR2=value2",
-            MEMORY: "512Mi",
-            CPU: "1",
-            CONCURRENCY: "80",
-            VPC_EGRESS: 'private-ranges-only',
-            SECRETS: 'GOOGLE_API_KEY=secret-api-key-generative-ai:latest'
-          }
-
-    steps:
-      - name: Deployment
-        uses: ./.github/template/deploy-template.yaml
-        with:
-          gcp_project_id: ${{ env.GCP_PROJECT_ID }}
-          prefix: ${{ env.PREFIX }}
-          env: ${{ env.ENV }}
-          service_region: ${{ env.SERVICE_REGION }}
-          network: ${{ env.NETWORK }}
-          subnet: ${{ env.SUBNET }}
-          min-instances: ${{ env.MIN_INSTANCES }}
-          artifact_region: ${{ env.ARTIFACT_REGION }}
-          service_name: ${{ matrix.apps.SERVICE_NAME }}
-          artifact_repo: ${{ matrix.apps.ARTIFACT_REPO }}
-          application_directory: ${{ matrix.apps.APPLICATION_DIRECTORY }}
-          file_path: ${{ matrix.apps.FILE_PATH }}
-          filter_one: ${{ matrix.apps.FILTER_ONE }}
-          service_account: ${{ matrix.apps.SERVICE_ACCOUNT }}
-          env_port: ${{ matrix.apps.ENV_PORT }}
-          ingress: ${{ matrix.apps.INGRESS }}
-          set_env_vars: ${{ matrix.apps.SET_ENV_VARS }}
-          memory: ${{ matrix.apps.MEMORY }}
-          cpu: ${{ matrix.apps.CPU }}
-          concurrency: ${{ matrix.apps.CONCURRENCY }}
-          vpc-egress: ${{ matrix.apps.VPC_EGRESS }}
-          secrets: ${{ matrix.apps.SECRETS }}
+    uses: ./.github/workflows/cloudrun-deploy-reusable.yaml
+    secrets: inherit
+    with:
+      wif_provider: ${{ vars.WIF_PROVIDER }}
+      cicd_sa: ${{ vars.CICD_SA_EMAIL }}
+      gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
+      prefix: ${{ vars.RESOURCE_PREFIX }}
+      env: ${{ vars.DEPLOY_ENV }}
+      artifact_region: ${{ vars.ARTIFACT_REGION }}
+      service_region: ${{ vars.SERVICE_REGION }}
+      artifact_repo: ${{ vars.ARTIFACT_REPO }}
+      service_name: ${{ matrix.service_name }}
+      application_directory: ${{ matrix.application_directory }}
+      docker_file_path: ${{ matrix.docker_file_path }}
+      path_filter: ${{ matrix.path_filter }}
+      runtime_service_account: ${{ vars.CLOUD_RUN_RUNTIME_SA }}
+      env_port: ${{ matrix.env_port || '8080' }}
+      set_env_vars: ${{ matrix.set_env_vars }}
+      network: ${{ vars.VPC_NETWORK || '' }}
+      subnet: ${{ vars.VPC_SUBNET || '' }}
+      set_secrets: ${{ vars.CLOUD_RUN_SET_SECRETS || '' }}
+      allow_unauthenticated: ${{ matrix.allow_unauthenticated == true }}
+      deploy_kind: ${{ matrix.deploy_kind || 'service' }}
+      execute_job_after_deploy: ${{ matrix.execute_job_after_deploy == true }}
+      skip_path_filter: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_path_filter || false }}
+      skip_deploy: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_deploy || false }}

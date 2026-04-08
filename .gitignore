@@ -1,0 +1,14 @@
+.DS_Store
+.idea/
+.vscode/
+*.swp
+.env
+.env.*
+.env.local
+**/url.txt
+client/node_modules/
+server/__pycache__/
+*.pyc
+.terraform/
+*.tfstate
+*.tfstate.*

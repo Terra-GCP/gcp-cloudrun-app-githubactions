@@ -16,15 +16,15 @@
 # May not be used in all cases. 
 
 # Execute with "--build-arg PROJECT_ID=$PROJECT_ID"
-ARG PROJECT_ID=app-slz-dev-svc-prj-b34d
+ARG PROJECT_ID=YOUR_GCP_PROJECT_ID
 FROM gcr.io/$PROJECT_ID/firebase:latest
 
 # Override with "--build-arg AVOCANO_PURCHASE_MODE=cart"
 ARG AVOCANO_PURCHASE_MODE=""
 
-LABEL org.opencontainers.artifact.title="Avocano Client Deployer" \
-      org.opencontainers.artifact.description="Deploy pre-built frontend to Firebase Hosting" \
-      dev.avocano.purchase_mode="${AVOCANO_PURCHASE_MODE}"
+LABEL org.opencontainers.artifact.title="Sample client deployer image" \
+      org.opencontainers.artifact.description="Build and optional Firebase deploy for reference UI" \
+      example.purchase_mode="${AVOCANO_PURCHASE_MODE}"
 
 COPY package*.json ./
 RUN npm i

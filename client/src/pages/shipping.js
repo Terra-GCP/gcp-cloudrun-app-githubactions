@@ -25,12 +25,7 @@ export class Shipping extends LitElement {
       <div class="shippingContainer">
         <h1>Shipping</h1>
         <div class="shippingWrapper">
-          This website ships no products, but this website was shipped through
-          Google Cloud automation.
-          <a
-            href="https://github.com/GoogleCloudPlatform/avocano/tree/main/docs"
-            >Learn more.</a
-          >
+          Shipping information is illustrative for this demo UI. Configure content for your use case.
         </div>
       </div>
     `;

@@ -28,11 +28,10 @@ export class Footer extends LitElement {
     return html`
       <div class="footer">
         <div class="footerWrapper">
-          Made with 💚 from the
-          <a href="https://github.com/GoogleCloudPlatform/avocano/">Pit Crew</a>
+          Application footer — replace with your org links if needed.
         </div>
         <div class="version">
-          Avocano v${VERSION} (purchase mode: ${AVOCANO_PURCHASE_MODE})
+          v${VERSION} (mode: ${AVOCANO_PURCHASE_MODE})
         </div>
       </div>
     `;

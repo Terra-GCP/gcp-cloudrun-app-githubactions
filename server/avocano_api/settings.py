@@ -110,7 +110,7 @@ if CLOUDRUN_SERVICE_URL:
 
     # If a deployment suffix is provided, presume this is being used as
     # the Firebase Site URL, rather than just the default site (project-id).
-    # From variable `random_suffix` in https://github.com/GoogleCloudPlatform/terraform-dynamic-python-webapp/blob/main/infra/variables.tf#L44
+    # Optional Firebase / hosting suffix for derived site URLs.
     DEPLOYMENT_SUFFIX = env("DEPLOYMENT_SUFFIX", default=None)
     if DEPLOYMENT_SUFFIX:
         firebase_site_id = f"{project_id}-{DEPLOYMENT_SUFFIX}"

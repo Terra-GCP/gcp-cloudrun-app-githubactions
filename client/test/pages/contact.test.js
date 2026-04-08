@@ -29,8 +29,8 @@ describe('Contact', () => {
       '.contactContainer > .contactWrapper',
     );
     expect(contactElement).to.exist;
-    expect(contactElement.textContent).to.equal(
-      '\n          This website was deployed from sample code in the\n          GoogleCloudPlatform/avocano\n          repo on GitHub.\n        ',
+    expect(contactElement.textContent.trim()).to.include(
+      'refer to your team runbook',
     );
   });
 });

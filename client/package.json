@@ -1,8 +1,8 @@
 {
-  "name": "avocano-app",
-  "description": "Avocano app",
+  "name": "cloudrun-sample-web",
+  "description": "Sample web UI for Cloud Run reference deployment",
   "license": "MIT",
-  "author": "avocano-shell",
+  "author": "",
   "version": "1.12.0",
   "type": "module",
   "scripts": {

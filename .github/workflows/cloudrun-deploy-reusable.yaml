@@ -1,0 +1,274 @@
+# Reusable: build, push to Artifact Registry, deploy Cloud Run **service** or **job**.
+# Caller supplies WIF + one matrix row per job (see main.yml → uses: this file). docs/pipeline.md
+name: Cloud Run deploy (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      wif_provider:
+        type: string
+        description: Workload Identity Federation provider resource name
+        required: true
+      cicd_sa:
+        type: string
+        description: Service account email used by google-github-actions/auth (deployer)
+        required: true
+      gcp_project_id:
+        type: string
+        required: true
+      prefix:
+        type: string
+        description: Name prefix (e.g. app or team slug)
+        required: true
+      env:
+        type: string
+        description: Environment label (e.g. dev, sandbox, prod)
+        required: true
+      artifact_region:
+        type: string
+        description: Artifact Registry location (e.g. us, europe-west1)
+        required: true
+      service_region:
+        type: string
+        description: Cloud Run region
+        required: true
+      artifact_repo:
+        type: string
+        required: true
+      service_name:
+        type: string
+        description: Short service key (becomes prefix-env-service_name)
+        required: true
+      application_directory:
+        type: string
+        description: Directory for url.txt sidecar and path context
+        required: true
+      docker_file_path:
+        type: string
+        description: Dockerfile path relative to repo root
+        required: true
+      path_filter:
+        type: string
+        description: Path prefix for dorny/paths-filter (e.g. client — watches client/**)
+        required: true
+      runtime_service_account:
+        type: string
+        description: Runtime service account email for Cloud Run revision
+        required: true
+      env_port:
+        type: string
+        required: false
+        default: '8080'
+      set_env_vars:
+        type: string
+        required: false
+        default: ''
+      ingress:
+        type: string
+        required: false
+        default: 'internal-and-cloud-load-balancing'
+      memory:
+        type: string
+        required: false
+        default: '512Mi'
+      cpu:
+        type: string
+        required: false
+        default: '1'
+      concurrency:
+        type: string
+        required: false
+        default: '80'
+      min_instances:
+        type: string
+        required: false
+        default: '0'
+      network:
+        type: string
+        required: false
+        default: ''
+      subnet:
+        type: string
+        required: false
+        default: ''
+      vpc_egress:
+        type: string
+        required: false
+        default: 'private-ranges-only'
+      set_secrets:
+        type: string
+        description: Optional --set-secrets value (omit when empty)
+        required: false
+        default: ''
+      allow_unauthenticated:
+        type: boolean
+        description: If false, requires IAM to invoke (recommended for internal APIs)
+        required: false
+        default: false
+      deploy_kind:
+        type: string
+        description: 'service | job'
+        required: false
+        default: 'service'
+      execute_job_after_deploy:
+        type: boolean
+        description: For deploy_kind job, run one execution after deploy (often false in prod)
+        required: false
+        default: false
+      skip_path_filter:
+        type: boolean
+        description: If true, always build on push (ignore path filter)
+        required: false
+        default: false
+      skip_deploy:
+        type: boolean
+        description: If true, build and push image only (no Cloud Run mutation)
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cloudrun-${{ inputs.gcp_project_id }}-${{ inputs.env }}-${{ inputs.service_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-push-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Path filter
+        id: changes
+        if: github.event_name != 'workflow_dispatch' && inputs.skip_path_filter == false
+        uses: dorny/paths-filter@v3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          filters: |
+            verify_changes:
+              - '${{ inputs.path_filter }}/**'
+
+      - name: Decide whether to run GCP steps
+        id: should
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SKIP_FILTER: ${{ inputs.skip_path_filter }}
+          CHANGED: ${{ steps.changes.outputs.verify_changes }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$SKIP_FILTER" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif [ "$CHANGED" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Authenticate to Google Cloud
+        id: gcp-auth
+        if: steps.should.outputs.run == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          token_format: access_token
+          workload_identity_provider: ${{ inputs.wif_provider }}
+          service_account: ${{ inputs.cicd_sa }}
+
+      - name: Set up gcloud
+        if: steps.should.outputs.run == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ inputs.gcp_project_id }}
+
+      - name: Docker login (Artifact Registry)
+        if: steps.should.outputs.run == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ inputs.artifact_region }}-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.gcp-auth.outputs.access_token }}
+
+      - name: Build and push image
+        if: steps.should.outputs.run == 'true'
+        id: build-image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ inputs.docker_file_path }}
+          push: true
+          tags: |
+            ${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.gcp_project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}
+
+      - name: Deploy Cloud Run service
+        if: steps.should.outputs.run == 'true' && inputs.skip_deploy == false && inputs.deploy_kind == 'service'
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.gcp_project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}"
+          SVC="${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}"
+          AUTH_FLAG=(--no-allow-unauthenticated)
+          if [ "${{ inputs.allow_unauthenticated }}" = "true" ]; then
+            AUTH_FLAG=(--allow-unauthenticated)
+          fi
+          VPC=()
+          if [ -n "${{ inputs.network }}" ]; then
+            VPC=(--network="${{ inputs.network }}" --subnet="${{ inputs.subnet }}" --vpc-egress="${{ inputs.vpc_egress }}")
+          fi
+          ENV_FLAG=()
+          if [ -n "${{ inputs.set_env_vars }}" ]; then
+            ENV_FLAG=(--set-env-vars="${{ inputs.set_env_vars }}")
+          fi
+          SEC_FLAG=()
+          if [ -n "${{ inputs.set_secrets }}" ]; then
+            SEC_FLAG=(--set-secrets="${{ inputs.set_secrets }}")
+          fi
+          gcloud run deploy "$SVC" \
+            --image="$IMAGE" \
+            --platform=managed \
+            --region="${{ inputs.service_region }}" \
+            --project="${{ inputs.gcp_project_id }}" \
+            --service-account="${{ inputs.runtime_service_account }}" \
+            --port="${{ inputs.env_port }}" \
+            --ingress="${{ inputs.ingress }}" \
+            --memory="${{ inputs.memory }}" \
+            --cpu="${{ inputs.cpu }}" \
+            --concurrency="${{ inputs.concurrency }}" \
+            --min-instances="${{ inputs.min_instances }}" \
+            "${AUTH_FLAG[@]}" \
+            "${ENV_FLAG[@]}" \
+            "${VPC[@]}" \
+            "${SEC_FLAG[@]}"
+
+      - name: Deploy Cloud Run job
+        if: steps.should.outputs.run == 'true' && inputs.skip_deploy == false && inputs.deploy_kind == 'job'
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="${{ inputs.artifact_region }}-docker.pkg.dev/${{ inputs.gcp_project_id }}/${{ inputs.artifact_repo }}/${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}:${{ github.sha }}"
+          JOB="${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}"
+          gcloud run jobs deploy "$JOB" \
+            --image="$IMAGE" \
+            --region="${{ inputs.service_region }}" \
+            --project="${{ inputs.gcp_project_id }}"
+
+      - name: Execute Cloud Run job (optional)
+        if: >-
+          steps.should.outputs.run == 'true' && inputs.skip_deploy == false && inputs.deploy_kind == 'job' &&
+          inputs.execute_job_after_deploy == true
+        run: |
+          gcloud run jobs execute "${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}" \
+            --region="${{ inputs.service_region }}" \
+            --project="${{ inputs.gcp_project_id }}"
+
+      - name: Write service URL hint
+        if: steps.should.outputs.run == 'true' && inputs.skip_deploy == false && inputs.deploy_kind == 'service'
+        shell: bash
+        run: |
+          URL=$(gcloud run services describe "${{ inputs.prefix }}-${{ inputs.env }}-${{ inputs.service_name }}" \
+            --region="${{ inputs.service_region }}" \
+            --project="${{ inputs.gcp_project_id }}" \
+            --format='value(status.url)' || true)
+          echo "$URL" > "${{ inputs.application_directory }}/url.txt"

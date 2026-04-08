@@ -1,6 +1,6 @@
-# Avocano API Server
+# API server (Django)
 
-Powered by Django REST Framework. 
+Powered by Django REST Framework.
 
 ## Local dev
 
@@ -17,7 +17,6 @@ pip install -r requirements.txt
 
 # Prime database with migrations, fixture data
 bash scripts/prime_database.sh
-
-# Run local server
-python manage.py runserver
 ```
+
+See [client/README.md](../client/README.md) for UI development when pointing at this API.

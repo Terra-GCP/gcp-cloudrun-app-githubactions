@@ -1,62 +1,43 @@
-name: 'Build, Push and Deploy Workflow'
+# Example: Cloud Run **Job** — same reusable template (.github/workflows/cloudrun-deploy-reusable.yaml).
+# Rows come from CLOUDRUN_JOB_DEPLOY_INCLUDE_JSON (see docs/setup-and-use.md).
+name: Cloud Run — build, push, deploy (job example)
+
+permissions:
+  contents: read
+  id-token: write
 
 on:
-  push:
-    branches: [ "main" ]
-    paths:
-      - 'client/**'
-      - 'server/**'
-
   workflow_dispatch:
 
 jobs:
   build-push-deploy:
-    permissions:
-      contents: 'read'
-      id-token: 'write'
-
     strategy:
       fail-fast: false
       matrix:
+        include: ${{ fromJSON(vars.CLOUDRUN_JOB_DEPLOY_INCLUDE_JSON) }}
 
-        app:
-
-          # For Client CloudRun Job
-          - { 
-              SERVICE_NAME: 'client-cloudrun-job',
-              APPLICATION_DIRECTORY: 'client',
-              DOCKER_FILE_PATH: '.client/Dockerfile',
-              LIBS_DIRECTORY: '',
-              is_job: true
-            }
-
-          # For Server CloudRun Service
-          - {
-              SERVICE_NAME: 'server-cloudrun-service',
-              APPLICATION_DIRECTORY: 'server',
-              DOCKER_FILE_PATH: '.server/Dockerfile',
-              LIBS_DIRECTORY: '', 
-              is_job: false, 
-            }
-    
-    uses: Terra-GCP/gcp-cloudrun-app-githubactions/.github/workflows/build-push-deploy-template.yaml@main
-    with:
-
-      # Common values
-      wif_provider: 'projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/<WIF_POOL_ID>/providers/<WIF_POOL_PROVIDER_ID>'
-      cicd_sa: '<SA_NAME>@<PROJECT_ID>.iam.gserviceaccount.com'
-      prefix: 'app'
-      env: 'dev'
-      project_id: '<PROJECT_ID>'
-      artifact_repo: '<ARTIFACT_REPO_NAME>'
-      artifact_region: 'us'
-      service_region: 'us-central1'
-
-      # Matrix inputs (service-specific)
-      service_name: ${{ matrix.apps.SERVICE_NAME }}
-      application_directory: ${{ matrix.apps.APPLICATION_DIRECTORY }}
-      libs_directory: ${{ matrix.apps.LIBS_DIRECTORY }}
-      docker_file_path: ${{ matrix.apps.DOCKER_FILE_PATH }}
-      is_job: ${{ matrix.app.is_job }}
-      
+    uses: ./.github/workflows/cloudrun-deploy-reusable.yaml
     secrets: inherit
+    with:
+      wif_provider: ${{ vars.WIF_PROVIDER }}
+      cicd_sa: ${{ vars.CICD_SA_EMAIL }}
+      gcp_project_id: ${{ vars.GCP_PROJECT_ID }}
+      prefix: ${{ vars.RESOURCE_PREFIX }}
+      env: ${{ vars.DEPLOY_ENV }}
+      artifact_region: ${{ vars.ARTIFACT_REGION }}
+      service_region: ${{ vars.SERVICE_REGION }}
+      artifact_repo: ${{ vars.ARTIFACT_REPO }}
+      service_name: ${{ matrix.service_name }}
+      application_directory: ${{ matrix.application_directory }}
+      docker_file_path: ${{ matrix.docker_file_path }}
+      path_filter: ${{ matrix.path_filter }}
+      runtime_service_account: ${{ vars.CLOUD_RUN_RUNTIME_SA }}
+      deploy_kind: ${{ matrix.deploy_kind || 'job' }}
+      execute_job_after_deploy: ${{ matrix.execute_job_after_deploy == true }}
+      skip_path_filter: true
+      allow_unauthenticated: ${{ matrix.allow_unauthenticated == true }}
+      env_port: ${{ matrix.env_port || '8080' }}
+      set_env_vars: ${{ matrix.set_env_vars }}
+      set_secrets: ${{ vars.CLOUD_RUN_SET_SECRETS || '' }}
+      network: ${{ vars.VPC_NETWORK || '' }}
+      subnet: ${{ vars.VPC_SUBNET || '' }}

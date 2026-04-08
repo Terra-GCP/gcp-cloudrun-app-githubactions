@@ -23,7 +23,7 @@ from store import views
 
 router = DefaultRouter()
 
-router.get_api_root_view().cls.__name__ = "Avocano Server"
+router.get_api_root_view().cls.__name__ = "API Server"
 router.get_api_root_view().cls.__doc__ = (
     "This is the Django REST Framework API, serving all endpoints."
 )
